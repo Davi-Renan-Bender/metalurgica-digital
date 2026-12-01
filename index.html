@@ -10,9 +10,9 @@
     />
     <title>Monitoramento | Metalúrgica Digital IHM</title>
     <link rel="stylesheet" href="style.css" />
-    <script src="script.js" defer></script>
+    <script src="js/script.js" defer></script>
   </head>
-  <body data-perfil="tecnico">
+  <body data-perfil="tecnico" data-tema="claro">
     <a class="atalho-conteudo" href="#conteudo-principal"
       >Pular para o conteúdo principal</a
     >
@@ -78,7 +78,7 @@
 
       <section
         class="controles-perfil"
-        aria-label="Seleção de perfil operacional"
+        aria-label="Seleção de perfil operacional e tema"
       >
         <div
           class="seletor-persona"
@@ -102,6 +102,16 @@
             <span aria-hidden="true">▥</span> Engenheiro (Desktop)
           </button>
         </div>
+
+        <button
+          class="btn-tema"
+          id="btn-alternar-tema"
+          type="button"
+          aria-pressed="false"
+        >
+          <span id="icone-tema" aria-hidden="true">☾</span>
+          <span id="rotulo-tema">Ativar modo escuro</span>
+        </button>
       </section>
 
       <nav class="navegacao-telas" aria-label="Navegação principal da IHM">
@@ -176,8 +186,8 @@
             Perfil: Técnico de Manutenção (Tablet Chão de Fábrica)
           </p>
           <p class="faixa-perfil__descricao" id="perfil-descricao">
-            Alvos de toque ampliados (52px), contraste reforçado e acesso direto
-            à abertura de Ordem de Serviço.
+            Alvos de toque ampliados (52px), alerta crítico reforçado e acesso
+            imediato à abertura de Ordem de Serviço.
           </p>
         </div>
         <span class="etiqueta-ambiente">Client-Side • LocalStorage</span>
@@ -189,16 +199,25 @@
         id="tela-monitoramento"
         aria-labelledby="titulo-monitoramento"
       >
-        <header class="cabecalho-tela">
-          <div>
+        <header class="cabecalho-tela cabecalho-tela--hero">
+          <div class="cabecalho-tela__texto">
             <h1 id="titulo-monitoramento">
               Monitoramento da Linha de Produção
             </h1>
             <p class="subtitulo-tela">
-              Sensores IoT integrados às células robotizadas e prensas
-              hidráulicas.
+              Sensores IoT integrados às células robotizadas, estamparia e
+              cabine de pintura.
             </p>
           </div>
+
+          <figure class="vitrine-robo-mini">
+            <img
+              src="assets/robo.svg"
+              alt="Esquema técnico de braço robótico industrial das células de solda"
+              loading="eager"
+            />
+            <figcaption>Célula Robotizada • 6 Ativos Conectados</figcaption>
+          </figure>
         </header>
 
         <section
@@ -480,10 +499,36 @@
         ></div>
 
         <section class="secao-bloco" aria-labelledby="titulo-telemetria">
-          <h2 id="titulo-telemetria">
-            Telemetria em Tempo Real (Sensores IoT)
-          </h2>
-          <div class="grade-telemetria" id="grade-telemetria"></div>
+          <div class="grade-detalhe-principal">
+            <figure class="painel-visual-ativo">
+              <div class="painel-visual-ativo__topo">
+                <span class="codigo-ativo" id="visual-ativo-codigo">R-01</span>
+                <span class="pilula pilula--info" id="visual-ativo-oee"
+                  >OEE 0%</span
+                >
+              </div>
+              <div class="painel-visual-ativo__quadro">
+                <img
+                  id="visual-ativo-imagem"
+                  src="assets/robo.svg"
+                  alt="Ilustração técnica do equipamento industrial monitorado"
+                />
+              </div>
+              <figcaption
+                class="painel-visual-ativo__legenda"
+                id="visual-ativo-legenda"
+              >
+                Gêmeo digital simplificado • Telemetria IoT em tempo real
+              </figcaption>
+            </figure>
+
+            <div class="painel-telemetria-bloco">
+              <h2 id="titulo-telemetria">
+                Telemetria em Tempo Real (Sensores IoT)
+              </h2>
+              <div class="grade-telemetria" id="grade-telemetria"></div>
+            </div>
+          </div>
         </section>
 
         <div class="grade-duas-colunas">
@@ -646,7 +691,7 @@
 
                 <div class="campo">
                   <label for="os-telefone"
-                    >Telefone / WhatsApp (mín. 10 dígitos)
+                    >Telefone / WhatsApp
                     <span class="campo__obrigatorio" aria-hidden="true"
                       >*</span
                     ></label
