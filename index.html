@@ -1,449 +1,926 @@
 <!doctype html>
 <html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f4f6f8">
-  <meta name="description" content="Interface Homem-Máquina (IHM) Web client-side para monitoramento preditivo, ordens de serviço e comunicados da Metalúrgica Digital.">
-  <title>Monitoramento | Metalúrgica Digital IHM</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="script.js" defer></script>
-</head>
-<body data-tema="claro" data-perfil="tecnico">
-  <a class="atalho-conteudo" href="#conteudo-principal">Pular para o conteúdo principal</a>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0e1930" />
+    <meta
+      name="description"
+      content="Interface Homem-Máquina (IHM) Web client-side para monitoramento preditivo, ordens de serviço e comunicados da Metalúrgica Digital."
+    />
+    <title>Monitoramento | Metalúrgica Digital IHM</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="script.js" defer></script>
+  </head>
+  <body data-perfil="tecnico">
+    <a class="atalho-conteudo" href="#conteudo-principal"
+      >Pular para o conteúdo principal</a
+    >
 
-  <aside class="barra-lateral" aria-label="Menu e controles da planta">
-    <header class="identidade">
-      <a class="marca" href="#tela-monitoramento" data-ir-tela="monitoramento" aria-label="Metalúrgica Digital — voltar ao monitoramento">
-        <span class="marca__simbolo" aria-hidden="true">
-          <svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="6" y="9" width="20" height="15" rx="3"></rect>
-            <line x1="16" y1="4" x2="16" y2="9"></line>
-            <circle cx="16" cy="3" r="1.5" fill="currentColor" stroke="none"></circle>
-            <circle cx="12" cy="16" r="2"></circle>
-            <circle cx="20" cy="16" r="2"></circle>
-            <line x1="12" y1="21" x2="20" y2="21"></line>
-            <line x1="3" y1="15" x2="6" y2="15"></line>
-            <line x1="26" y1="15" x2="29" y2="15"></line>
-          </svg>
-        </span>
-        <span class="marca__texto">
-          <span class="marca__linha">
-            <strong>METALÚRGICA DIGITAL</strong>
-            <span class="marca__versao">IHM 3.0</span>
+    <aside class="barra-lateral" aria-label="Menu e controles da planta">
+      <header class="identidade">
+        <a
+          class="marca"
+          href="#tela-monitoramento"
+          data-ir-tela="monitoramento"
+          aria-label="Metalúrgica Digital — voltar ao monitoramento"
+        >
+          <span class="marca__simbolo" aria-hidden="true">
+            <svg
+              viewBox="0 0 32 32"
+              width="24"
+              height="24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              focusable="false"
+            >
+              <rect x="6" y="9" width="20" height="15" rx="3"></rect>
+              <line x1="16" y1="4" x2="16" y2="9"></line>
+              <circle
+                cx="16"
+                cy="3"
+                r="1.5"
+                fill="currentColor"
+                stroke="none"
+              ></circle>
+              <circle cx="12" cy="16" r="2"></circle>
+              <circle cx="20" cy="16" r="2"></circle>
+              <line x1="12" y1="21" x2="20" y2="21"></line>
+              <line x1="3" y1="15" x2="6" y2="15"></line>
+              <line x1="26" y1="15" x2="29" y2="15"></line>
+            </svg>
           </span>
-          <span class="marca__subtitulo">Células Robotizadas &amp; Estamparia</span>
-        </span>
-      </a>
-      <div class="status-planta">
-        <span class="selo-iot"><span class="ponto-pulso" aria-hidden="true"></span> Telemetria IoT Ativa</span>
-        <span class="relogio-turno" aria-label="Turno atual e horário local">
-          <span aria-hidden="true">◷</span> Turno 02 • <time id="relogio-local">--:--</time>
-        </span>
-      </div>
-    </header>
+          <span class="marca__texto">
+            <span class="marca__linha">
+              <strong>METALÚRGICA DIGITAL</strong>
+              <span class="marca__versao">IHM 3.0</span>
+            </span>
+            <span class="marca__subtitulo"
+              >Células Robotizadas &amp; Estamparia</span
+            >
+          </span>
+        </a>
 
-    <section class="controles-perfil" aria-label="Seleção de perfil operacional e aparência">
-      <div class="seletor-persona" role="group" aria-label="Perfil de operação">
-        <button class="seletor-persona__btn esta-ativo" id="btn-perfil-tecnico" type="button" aria-pressed="true">
-          <span aria-hidden="true">⚒</span> Técnico (Tablet)
-        </button>
-        <button class="seletor-persona__btn" id="btn-perfil-engenheiro" type="button" aria-pressed="false">
-          <span aria-hidden="true">▥</span> Engenheiro (Desktop)
-        </button>
-      </div>
-
-      <button class="btn-tema" id="btn-alternar-tema" type="button" aria-pressed="false">
-        <span id="icone-tema" aria-hidden="true">☾</span>
-        <span id="rotulo-tema">Ativar modo escuro</span>
-      </button>
-    </section>
-
-    <nav class="navegacao-telas" aria-label="Navegação principal da IHM">
-      <button class="navegacao-telas__item esta-atual" type="button" data-tela="monitoramento" aria-current="page">
-        <span class="navegacao-telas__texto"><span aria-hidden="true">▦</span> 1. Monitoramento</span>
-        <span class="contador-nav contador-nav--alerta" id="nav-qtd-falhas" aria-label="Equipamentos em falha">0</span>
-      </button>
-
-      <button class="navegacao-telas__item" type="button" data-tela="detalhe">
-        <span class="navegacao-telas__texto"><span aria-hidden="true">◉</span> 2. Detalhe do Ativo</span>
-      </button>
-
-      <button class="navegacao-telas__item" type="button" data-tela="ordem-servico">
-        <span class="navegacao-telas__texto"><span aria-hidden="true">▤</span> 3. Ordem de Serviço</span>
-        <span class="contador-nav" id="nav-qtd-os" aria-label="Ordens de serviço registradas">0</span>
-      </button>
-
-      <button class="navegacao-telas__item" type="button" data-tela="comunicados">
-        <span class="navegacao-telas__texto"><span aria-hidden="true">⚑</span> 4. Comunicados</span>
-        <span class="contador-nav" id="nav-qtd-comunicados" aria-label="Comunicados publicados">0</span>
-      </button>
-    </nav>
-  </aside>
-
-  <main class="area-conteudo" id="conteudo-principal" tabindex="-1">
-    <div class="faixa-perfil" role="region" aria-label="Contexto do perfil ativo">
-      <span class="faixa-perfil__icone" id="perfil-icone" aria-hidden="true">⚒</span>
-      <div class="faixa-perfil__texto">
-        <p class="faixa-perfil__titulo" id="perfil-titulo">Perfil: Técnico de Manutenção (Tablet Chão de Fábrica)</p>
-        <p class="faixa-perfil__descricao" id="perfil-descricao">Alvos de toque ampliados (52px), contraste reforçado e acesso direto à abertura de Ordem de Serviço.</p>
-      </div>
-      <span class="etiqueta-ambiente">Client-Side • LocalStorage</span>
-    </div>
-
-    <!-- TELA 1: HOME / MONITORAMENTO -->
-    <section class="tela" id="tela-monitoramento" aria-labelledby="titulo-monitoramento">
-      <header class="cabecalho-tela">
-        <div>
-          <h1 id="titulo-monitoramento">Monitoramento da Linha de Produção</h1>
-          <p class="subtitulo-tela">Sensores IoT integrados às células robotizadas e prensas hidráulicas.</p>
+        <div class="status-planta">
+          <span class="selo-iot">
+            <span class="ponto-pulso" aria-hidden="true"></span> Telemetria IoT
+            Ativa
+          </span>
+          <span class="relogio-turno" aria-label="Turno atual e horário local">
+            <span aria-hidden="true">◷</span> Turno 02 •
+            <time id="relogio-local">--:--</time>
+          </span>
         </div>
       </header>
 
-      <section class="banner-critico" id="banner-critico" aria-labelledby="titulo-alerta-critico">
-        <span class="banner-critico__sinal" aria-hidden="true">!</span>
-        <div class="banner-critico__corpo">
-          <div class="banner-critico__topo">
-            <strong id="titulo-alerta-critico">ALERTA CRÍTICO ATIVO</strong>
-            <span id="texto-qtd-criticos">0 equipamento(s) em falha</span>
-          </div>
-          <h2 id="ativo-critico-nome">Verificando status da planta...</h2>
-          <p id="ativo-critico-resumo"></p>
-        </div>
-        <div class="banner-critico__acoes">
-          <button class="btn btn--secundario" id="btn-inspecionar-critico" type="button">
-            <span aria-hidden="true">◉</span> Inspecionar Ativo
+      <section
+        class="controles-perfil"
+        aria-label="Seleção de perfil operacional"
+      >
+        <div
+          class="seletor-persona"
+          role="group"
+          aria-label="Perfil de operação"
+        >
+          <button
+            class="seletor-persona__btn esta-ativo"
+            id="btn-perfil-tecnico"
+            type="button"
+            aria-pressed="true"
+          >
+            <span aria-hidden="true">⚒</span> Técnico (Tablet)
           </button>
-          <button class="btn btn--perigo" id="btn-os-critico" type="button">
-            <span aria-hidden="true">⚒</span> Abrir OS Urgente
+          <button
+            class="seletor-persona__btn"
+            id="btn-perfil-engenheiro"
+            type="button"
+            aria-pressed="false"
+          >
+            <span aria-hidden="true">▥</span> Engenheiro (Desktop)
           </button>
         </div>
       </section>
 
-      <section class="grade-indicadores" aria-label="Indicadores resumidos da planta">
-        <article class="cartao-kpi">
-          <div class="cartao-kpi__topo">
-            <h2>OEE Global da Planta</h2>
-            <span class="kpi-selo kpi-selo--info" aria-hidden="true">◉</span>
-          </div>
-          <div class="cartao-kpi__linha-valor">
-            <strong class="kpi-valor" id="kpi-oee">0%</strong>
-            <span class="pilula pilula--ok">Meta: 85%</span>
-          </div>
-          <p>Eficiência global média dos equipamentos no turno</p>
-        </article>
+      <nav class="navegacao-telas" aria-label="Navegação principal da IHM">
+        <button
+          class="navegacao-telas__item esta-atual"
+          type="button"
+          data-tela="monitoramento"
+          aria-current="page"
+        >
+          <span class="navegacao-telas__texto"
+            ><span aria-hidden="true">▦</span> 1. Monitoramento</span
+          >
+          <span
+            class="contador-nav contador-nav--alerta"
+            id="nav-qtd-falhas"
+            aria-label="Equipamentos em falha"
+            >0</span
+          >
+        </button>
 
-        <article class="cartao-kpi">
-          <div class="cartao-kpi__topo">
-            <h2>Operação Normal (Ok)</h2>
-            <span class="kpi-selo kpi-selo--ok" aria-hidden="true">✓</span>
-          </div>
-          <div class="cartao-kpi__linha-valor">
-            <strong class="kpi-valor kpi-valor--ok" id="kpi-ok">0</strong>
-            <span class="kpi-complemento" id="kpi-total">de 6 ativos</span>
-          </div>
-          <p>Parâmetros térmicos, corrente e vibração nominais</p>
-        </article>
+        <button class="navegacao-telas__item" type="button" data-tela="detalhe">
+          <span class="navegacao-telas__texto"
+            ><span aria-hidden="true">◉</span> 2. Detalhe do Ativo</span
+          >
+        </button>
 
-        <article class="cartao-kpi">
-          <div class="cartao-kpi__topo">
-            <h2>Alerta Preditivo (Atenção)</h2>
-            <span class="kpi-selo kpi-selo--atencao" aria-hidden="true">△</span>
-          </div>
-          <div class="cartao-kpi__linha-valor">
-            <strong class="kpi-valor kpi-valor--atencao" id="kpi-atencao">0</strong>
-            <span class="pilula pilula--atencao">Monitorar</span>
-          </div>
-          <p>Desvio térmico ou ciclo próximo à preventiva</p>
-        </article>
+        <button
+          class="navegacao-telas__item"
+          type="button"
+          data-tela="ordem-servico"
+        >
+          <span class="navegacao-telas__texto"
+            ><span aria-hidden="true">▤</span> 3. Ordem de Serviço</span
+          >
+          <span
+            class="contador-nav"
+            id="nav-qtd-os"
+            aria-label="Ordens de serviço registradas"
+            >0</span
+          >
+        </button>
 
-        <article class="cartao-kpi">
-          <div class="cartao-kpi__topo">
-            <h2>Parada / Falha Crítica</h2>
-            <span class="kpi-selo kpi-selo--falha" aria-hidden="true">⊗</span>
-          </div>
-          <div class="cartao-kpi__linha-valor">
-            <strong class="kpi-valor kpi-valor--falha" id="kpi-falha">0</strong>
-            <span class="pilula pilula--falha">Crítico</span>
-          </div>
-          <p>Ativos bloqueados aguardando intervenção técnica</p>
-        </article>
-      </section>
+        <button
+          class="navegacao-telas__item"
+          type="button"
+          data-tela="comunicados"
+        >
+          <span class="navegacao-telas__texto"
+            ><span aria-hidden="true">⚑</span> 4. Comunicados</span
+          >
+          <span
+            class="contador-nav"
+            id="nav-qtd-comunicados"
+            aria-label="Comunicados publicados"
+            >0</span
+          >
+        </button>
+      </nav>
+    </aside>
 
-      <!-- Painel analítico exibido com destaque no perfil Engenheiro -->
-      <section class="painel-analitico" id="painel-analitico" aria-labelledby="titulo-analitico">
-        <div class="painel-analitico__topo">
-          <h2 id="titulo-analitico">Painel Analítico de Eficiência por Setor (OEE)</h2>
-          <button class="btn btn--secundario btn--compacto" type="button" data-ir-tela="comunicados">
-            Registrar Decisão Operacional
-          </button>
+    <main class="area-conteudo" id="conteudo-principal" tabindex="-1">
+      <div
+        class="faixa-perfil"
+        role="region"
+        aria-label="Contexto do perfil ativo"
+      >
+        <span class="faixa-perfil__icone" id="perfil-icone" aria-hidden="true"
+          >⚒</span
+        >
+        <div class="faixa-perfil__texto">
+          <p class="faixa-perfil__titulo" id="perfil-titulo">
+            Perfil: Técnico de Manutenção (Tablet Chão de Fábrica)
+          </p>
+          <p class="faixa-perfil__descricao" id="perfil-descricao">
+            Alvos de toque ampliados (52px), contraste reforçado e acesso direto
+            à abertura de Ordem de Serviço.
+          </p>
         </div>
-        <div class="grade-oee-setores" id="grade-oee-setores"></div>
-      </section>
+        <span class="etiqueta-ambiente">Client-Side • LocalStorage</span>
+      </div>
 
-      <section class="painel-filtros" aria-label="Filtros combinados de ativos">
-        <div class="painel-filtros__linha">
-          <div class="campo campo--busca">
-            <label for="filtro-busca">Buscar por código ou nome do ativo</label>
-            <input id="filtro-busca" type="search" placeholder="Ex: R-01, KUKA, Prensa, Pintura..." autocomplete="off">
+      <!-- TELA 1: HOME / MONITORAMENTO -->
+      <section
+        class="tela"
+        id="tela-monitoramento"
+        aria-labelledby="titulo-monitoramento"
+      >
+        <header class="cabecalho-tela">
+          <div>
+            <h1 id="titulo-monitoramento">
+              Monitoramento da Linha de Produção
+            </h1>
+            <p class="subtitulo-tela">
+              Sensores IoT integrados às células robotizadas e prensas
+              hidráulicas.
+            </p>
           </div>
+        </header>
 
-          <div class="campo">
-            <label for="filtro-setor">Setor da planta</label>
-            <select id="filtro-setor">
-              <option value="">Todos os setores</option>
-            </select>
+        <section
+          class="banner-critico"
+          id="banner-critico"
+          aria-labelledby="titulo-alerta-critico"
+        >
+          <span class="banner-critico__sinal" aria-hidden="true">!</span>
+          <div class="banner-critico__corpo">
+            <div class="banner-critico__topo">
+              <strong id="titulo-alerta-critico">ALERTA CRÍTICO ATIVO</strong>
+              <span id="texto-qtd-criticos">0 equipamento(s) em falha</span>
+            </div>
+            <h2 id="ativo-critico-nome">Verificando status da planta...</h2>
+            <p id="ativo-critico-resumo"></p>
           </div>
-
-          <div class="campo campo--acao">
-            <button class="btn btn--secundario" id="btn-limpar-filtros" type="button">
-              <span aria-hidden="true">⟲</span> Limpar Filtros
+          <div class="banner-critico__acoes">
+            <button
+              class="btn btn--secundario"
+              id="btn-inspecionar-critico"
+              type="button"
+            >
+              <span aria-hidden="true">◉</span> Inspecionar Ativo
+            </button>
+            <button class="btn btn--perigo" id="btn-os-critico" type="button">
+              <span aria-hidden="true">⚒</span> Abrir OS Urgente
             </button>
           </div>
-        </div>
+        </section>
 
-        <div class="filtros-estado" role="group" aria-label="Filtrar por estado operacional">
-          <span class="filtros-estado__rotulo">Estado operacional:</span>
-          <button class="chip-estado esta-ativo" type="button" data-estado="todos" aria-pressed="true">Todos</button>
-          <button class="chip-estado" type="button" data-estado="Ok" aria-pressed="false">
-            <span class="ponto-estado ponto-estado--ok" aria-hidden="true"></span> Ok
+        <section
+          class="grade-indicadores"
+          aria-label="Indicadores resumidos da planta"
+        >
+          <article class="cartao-kpi">
+            <div class="cartao-kpi__topo">
+              <h2>OEE Global da Planta</h2>
+              <span class="kpi-selo kpi-selo--info" aria-hidden="true">◉</span>
+            </div>
+            <div class="cartao-kpi__linha-valor">
+              <strong class="kpi-valor" id="kpi-oee">0%</strong>
+              <span class="pilula pilula--ok">Meta: 85%</span>
+            </div>
+            <p>Eficiência global média dos equipamentos no turno</p>
+          </article>
+
+          <article class="cartao-kpi">
+            <div class="cartao-kpi__topo">
+              <h2>Operação Normal (Ok)</h2>
+              <span class="kpi-selo kpi-selo--ok" aria-hidden="true">✓</span>
+            </div>
+            <div class="cartao-kpi__linha-valor">
+              <strong class="kpi-valor kpi-valor--ok" id="kpi-ok">0</strong>
+              <span class="kpi-complemento" id="kpi-total">de 6 ativos</span>
+            </div>
+            <p>Parâmetros térmicos, corrente e vibração nominais</p>
+          </article>
+
+          <article class="cartao-kpi">
+            <div class="cartao-kpi__topo">
+              <h2>Alerta Preditivo (Atenção)</h2>
+              <span class="kpi-selo kpi-selo--atencao" aria-hidden="true"
+                >△</span
+              >
+            </div>
+            <div class="cartao-kpi__linha-valor">
+              <strong class="kpi-valor kpi-valor--atencao" id="kpi-atencao"
+                >0</strong
+              >
+              <span class="pilula pilula--atencao">Monitorar</span>
+            </div>
+            <p>Desvio térmico ou ciclo próximo à preventiva</p>
+          </article>
+
+          <article class="cartao-kpi">
+            <div class="cartao-kpi__topo">
+              <h2>Parada / Falha Crítica</h2>
+              <span class="kpi-selo kpi-selo--falha" aria-hidden="true">⊗</span>
+            </div>
+            <div class="cartao-kpi__linha-valor">
+              <strong class="kpi-valor kpi-valor--falha" id="kpi-falha"
+                >0</strong
+              >
+              <span class="pilula pilula--falha">Crítico</span>
+            </div>
+            <p>Ativos bloqueados aguardando intervenção técnica</p>
+          </article>
+        </section>
+
+        <!-- Painel analítico exibido no perfil Engenheiro -->
+        <section
+          class="painel-analitico"
+          id="painel-analitico"
+          aria-labelledby="titulo-analitico"
+        >
+          <div class="painel-analitico__topo">
+            <h2 id="titulo-analitico">
+              Painel Analítico de Eficiência por Setor (OEE)
+            </h2>
+            <button
+              class="btn btn--secundario btn--compacto"
+              type="button"
+              data-ir-tela="comunicados"
+            >
+              Registrar Decisão Operacional
+            </button>
+          </div>
+          <div class="grade-oee-setores" id="grade-oee-setores"></div>
+        </section>
+
+        <section
+          class="painel-filtros"
+          aria-label="Filtros combinados de ativos"
+        >
+          <div class="painel-filtros__linha">
+            <div class="campo campo--busca">
+              <label for="filtro-busca"
+                >Buscar por código ou nome do ativo</label
+              >
+              <input
+                id="filtro-busca"
+                type="search"
+                placeholder="Ex: R-01, KUKA, Prensa, Pintura..."
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="campo">
+              <label for="filtro-setor">Setor da planta</label>
+              <select id="filtro-setor">
+                <option value="">Todos os setores</option>
+              </select>
+            </div>
+
+            <div class="campo campo--acao">
+              <button
+                class="btn btn--secundario"
+                id="btn-limpar-filtros"
+                type="button"
+              >
+                <span aria-hidden="true">⟲</span> Limpar Filtros
+              </button>
+            </div>
+          </div>
+
+          <div
+            class="filtros-estado"
+            role="group"
+            aria-label="Filtrar por estado operacional"
+          >
+            <span class="filtros-estado__rotulo">Estado operacional:</span>
+            <button
+              class="chip-estado esta-ativo"
+              type="button"
+              data-estado="todos"
+              aria-pressed="true"
+            >
+              Todos
+            </button>
+            <button
+              class="chip-estado"
+              type="button"
+              data-estado="Ok"
+              aria-pressed="false"
+            >
+              <span
+                class="ponto-estado ponto-estado--ok"
+                aria-hidden="true"
+              ></span>
+              Ok
+            </button>
+            <button
+              class="chip-estado"
+              type="button"
+              data-estado="Atenção"
+              aria-pressed="false"
+            >
+              <span
+                class="ponto-estado ponto-estado--atencao"
+                aria-hidden="true"
+              ></span>
+              Atenção
+            </button>
+            <button
+              class="chip-estado"
+              type="button"
+              data-estado="Falha"
+              aria-pressed="false"
+            >
+              <span
+                class="ponto-estado ponto-estado--falha"
+                aria-hidden="true"
+              ></span>
+              Falha
+            </button>
+          </div>
+        </section>
+
+        <h2 class="sr-only" id="titulo-grade-ativos">
+          Lista de equipamentos monitorados
+        </h2>
+        <p
+          class="status-resultados"
+          id="anuncio-resultados"
+          aria-live="polite"
+        ></p>
+
+        <section
+          class="grade-ativos"
+          id="grade-ativos"
+          aria-labelledby="titulo-grade-ativos"
+        ></section>
+
+        <section
+          class="estado-vazio"
+          id="estado-vazio"
+          hidden
+          aria-live="polite"
+        >
+          <span class="estado-vazio__icone" aria-hidden="true">⌕</span>
+          <h2>Nenhum ativo encontrado</h2>
+          <p>
+            Nenhum equipamento corresponde simultaneamente à busca textual, ao
+            setor e ao estado selecionados.
+          </p>
+          <button
+            class="btn btn--primario"
+            id="btn-redefinir-vazio"
+            type="button"
+          >
+            Redefinir filtros
           </button>
-          <button class="chip-estado" type="button" data-estado="Atenção" aria-pressed="false">
-            <span class="ponto-estado ponto-estado--atencao" aria-hidden="true"></span> Atenção
-          </button>
-          <button class="chip-estado" type="button" data-estado="Falha" aria-pressed="false">
-            <span class="ponto-estado ponto-estado--falha" aria-hidden="true"></span> Falha
-          </button>
+        </section>
+      </section>
+
+      <!-- TELA 2: DETALHE DO ROBÔ / ATIVO -->
+      <section
+        class="tela"
+        id="tela-detalhe"
+        hidden
+        aria-labelledby="titulo-detalhe"
+      >
+        <header class="cabecalho-tela cabecalho-tela--acoes">
+          <div>
+            <button
+              class="btn-voltar"
+              type="button"
+              data-ir-tela="monitoramento"
+            >
+              ← Voltar ao Monitoramento
+            </button>
+            <div class="cabecalho-detalhe__linha">
+              <span class="codigo-ativo" id="detalhe-codigo">R-01</span>
+              <span class="badge-estado" id="detalhe-badge">Falha</span>
+            </div>
+            <h1 id="titulo-detalhe">Detalhe do Equipamento</h1>
+            <p class="subtitulo-tela" id="detalhe-subtitulo"></p>
+          </div>
+
+          <div class="cabecalho-detalhe__controles">
+            <div class="campo">
+              <label for="seletor-ativo-detalhe">Trocar equipamento</label>
+              <select id="seletor-ativo-detalhe"></select>
+            </div>
+            <button
+              class="btn btn--perigo"
+              id="btn-detalhe-abrir-os"
+              type="button"
+            >
+              <span aria-hidden="true">⚒</span> Abrir Ordem de Serviço
+            </button>
+          </div>
+        </header>
+
+        <div
+          class="alerta-diagnostico"
+          id="detalhe-diagnostico"
+          role="status"
+        ></div>
+
+        <section class="secao-bloco" aria-labelledby="titulo-telemetria">
+          <h2 id="titulo-telemetria">
+            Telemetria em Tempo Real (Sensores IoT)
+          </h2>
+          <div class="grade-telemetria" id="grade-telemetria"></div>
+        </section>
+
+        <div class="grade-duas-colunas">
+          <section class="secao-bloco" aria-labelledby="titulo-especificacoes">
+            <h2 id="titulo-especificacoes">Especificações Técnicas</h2>
+            <div class="tabela-responsiva">
+              <table class="tabela-tecnica">
+                <caption class="sr-only">
+                  Ficha técnica detalhada do equipamento selecionado
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Parâmetro</th>
+                    <th scope="col">Especificação</th>
+                  </tr>
+                </thead>
+                <tbody id="tabela-ficha-tecnica"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="secao-bloco" aria-labelledby="titulo-historico">
+            <h2 id="titulo-historico">Histórico de Eventos e Alertas</h2>
+            <ol class="lista-historico" id="lista-historico"></ol>
+          </section>
         </div>
       </section>
 
-      <p class="status-resultados" id="anuncio-resultados" aria-live="polite"></p>
-
-      <section class="grade-ativos" id="grade-ativos" aria-label="Lista de equipamentos monitorados"></section>
-
-      <section class="estado-vazio" id="estado-vazio" hidden aria-live="polite">
-        <span class="estado-vazio__icone" aria-hidden="true">⌕</span>
-        <h2>Nenhum ativo encontrado</h2>
-        <p>Nenhum equipamento corresponde simultaneamente à busca textual, ao setor e ao estado selecionados.</p>
-        <button class="btn btn--primario" id="btn-redefinir-vazio" type="button">Redefinir filtros</button>
-      </section>
-    </section>
-
-    <!-- TELA 2: DETALHE DO ROBÔ / ATIVO -->
-    <section class="tela" id="tela-detalhe" hidden aria-labelledby="titulo-detalhe">
-      <header class="cabecalho-tela cabecalho-tela--acoes">
-        <div>
-          <button class="btn-voltar" type="button" data-ir-tela="monitoramento">← Voltar ao Monitoramento</button>
-          <div class="cabecalho-detalhe__linha">
-            <span class="codigo-ativo" id="detalhe-codigo">R-01</span>
-            <span class="badge-estado" id="detalhe-badge">Falha</span>
+      <!-- TELA 3: ORDEM DE SERVIÇO (OS) -->
+      <section
+        class="tela"
+        id="tela-ordem-servico"
+        hidden
+        aria-labelledby="titulo-os"
+      >
+        <header class="cabecalho-tela">
+          <div>
+            <h1 id="titulo-os">Ordem de Serviço (OS)</h1>
+            <p class="subtitulo-tela">
+              Abertura de chamados técnicos com validação em tempo real e
+              rascunho persistido no navegador.
+            </p>
           </div>
-          <h1 id="titulo-detalhe">Detalhe do Equipamento</h1>
-          <p class="subtitulo-tela" id="detalhe-subtitulo"></p>
-        </div>
+        </header>
 
-        <div class="cabecalho-detalhe__controles">
-          <div class="campo">
-            <label for="seletor-ativo-detalhe">Trocar equipamento</label>
-            <select id="seletor-ativo-detalhe"></select>
-          </div>
-          <button class="btn btn--perigo" id="btn-detalhe-abrir-os" type="button">
-            <span aria-hidden="true">⚒</span> Abrir Ordem de Serviço
+        <div class="aviso-rascunho" id="aviso-rascunho" hidden role="status">
+          <span
+            >Rascunho recuperado automaticamente do armazenamento local.</span
+          >
+          <button
+            class="btn btn--secundario btn--compacto"
+            id="btn-descartar-rascunho"
+            type="button"
+          >
+            Descartar rascunho
           </button>
         </div>
-      </header>
 
-      <div class="alerta-diagnostico" id="detalhe-diagnostico"></div>
+        <div class="grade-duas-colunas grade-duas-colunas--os">
+          <section class="secao-bloco" aria-labelledby="titulo-form-os">
+            <h2 id="titulo-form-os">Emitir Nova Ordem de Serviço</h2>
 
-      <section class="secao-bloco" aria-labelledby="titulo-telemetria">
-        <h2 id="titulo-telemetria">Telemetria em Tempo Real (Sensores IoT)</h2>
-        <div class="grade-telemetria" id="grade-telemetria"></div>
+            <form class="formulario" id="form-os" novalidate>
+              <div class="formulario__grade">
+                <div class="campo">
+                  <label for="os-equipamento"
+                    >Equipamento
+                    <span class="campo__obrigatorio" aria-hidden="true"
+                      >*</span
+                    ></label
+                  >
+                  <select
+                    id="os-equipamento"
+                    name="equipamento"
+                    required
+                    aria-describedby="erro-os-equipamento"
+                  >
+                    <option value="">Selecione o equipamento...</option>
+                  </select>
+                  <span
+                    class="mensagem-erro"
+                    id="erro-os-equipamento"
+                    aria-live="polite"
+                  ></span>
+                </div>
+
+                <div class="campo">
+                  <label for="os-prioridade"
+                    >Prioridade
+                    <span class="campo__obrigatorio" aria-hidden="true"
+                      >*</span
+                    ></label
+                  >
+                  <select
+                    id="os-prioridade"
+                    name="prioridade"
+                    required
+                    aria-describedby="erro-os-prioridade"
+                  >
+                    <option value="">Selecione a prioridade...</option>
+                    <option value="Crítica">Crítica (Parada Imediata)</option>
+                    <option value="Alta">Alta (Atendimento no Turno)</option>
+                    <option value="Média">Média (Programada 24h)</option>
+                    <option value="Baixa">Baixa (Preventiva)</option>
+                  </select>
+                  <span
+                    class="mensagem-erro"
+                    id="erro-os-prioridade"
+                    aria-live="polite"
+                  ></span>
+                </div>
+              </div>
+
+              <div class="campo">
+                <label for="os-nome"
+                  >Nome do solicitante
+                  <span class="campo__obrigatorio" aria-hidden="true"
+                    >*</span
+                  ></label
+                >
+                <input
+                  id="os-nome"
+                  name="nome"
+                  type="text"
+                  placeholder="Ex: Carlos Eduardo Silva"
+                  required
+                  autocomplete="name"
+                  aria-describedby="erro-os-nome"
+                />
+                <span
+                  class="mensagem-erro"
+                  id="erro-os-nome"
+                  aria-live="polite"
+                ></span>
+              </div>
+
+              <div class="formulario__grade">
+                <div class="campo">
+                  <label for="os-email"
+                    >E-mail corporativo
+                    <span class="campo__obrigatorio" aria-hidden="true"
+                      >*</span
+                    ></label
+                  >
+                  <input
+                    id="os-email"
+                    name="email"
+                    type="email"
+                    placeholder="carlos.silva@metalurgica.ind.br"
+                    required
+                    autocomplete="email"
+                    aria-describedby="erro-os-email"
+                  />
+                  <span
+                    class="mensagem-erro"
+                    id="erro-os-email"
+                    aria-live="polite"
+                  ></span>
+                </div>
+
+                <div class="campo">
+                  <label for="os-telefone"
+                    >Telefone / WhatsApp (mín. 10 dígitos)
+                    <span class="campo__obrigatorio" aria-hidden="true"
+                      >*</span
+                    ></label
+                  >
+                  <input
+                    id="os-telefone"
+                    name="telefone"
+                    type="tel"
+                    inputmode="tel"
+                    placeholder="(49) 99988-7766"
+                    required
+                    autocomplete="tel"
+                    aria-describedby="erro-os-telefone"
+                  />
+                  <span
+                    class="mensagem-erro"
+                    id="erro-os-telefone"
+                    aria-live="polite"
+                  ></span>
+                </div>
+              </div>
+
+              <div class="campo">
+                <div class="campo__cabecalho">
+                  <label for="os-diagnostico"
+                    >Diagnóstico técnico e sintomas observados
+                    <span class="campo__obrigatorio" aria-hidden="true"
+                      >*</span
+                    ></label
+                  >
+                  <span class="contador-caracteres" id="contador-diagnostico"
+                    >0 / 15 caracteres mínimos</span
+                  >
+                </div>
+                <textarea
+                  id="os-diagnostico"
+                  name="diagnostico"
+                  rows="4"
+                  minlength="15"
+                  placeholder="Descreva o alarme exibido na célula, ruídos anormais, leituras de sensores ou bloqueios..."
+                  required
+                  aria-describedby="erro-os-diagnostico"
+                ></textarea>
+                <span
+                  class="mensagem-erro"
+                  id="erro-os-diagnostico"
+                  aria-live="polite"
+                ></span>
+              </div>
+
+              <div class="formulario__acoes">
+                <button class="btn btn--primario" type="submit">
+                  Emitir Ordem de Serviço
+                </button>
+                <button
+                  class="btn btn--secundario"
+                  id="btn-salvar-rascunho"
+                  type="button"
+                >
+                  Salvar Rascunho Local
+                </button>
+                <button
+                  class="btn btn--secundario"
+                  id="btn-limpar-os"
+                  type="button"
+                >
+                  Limpar Campos
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <section class="secao-bloco" aria-labelledby="titulo-lista-os">
+            <div class="secao-bloco__topo">
+              <h2 id="titulo-lista-os">Ordens de Serviço Emitidas</h2>
+              <span class="pilula pilula--info" id="resumo-qtd-os"
+                >0 registros</span
+              >
+            </div>
+            <div class="lista-os" id="lista-os" aria-live="polite"></div>
+          </section>
+        </div>
       </section>
 
-      <div class="grade-duas-colunas">
-        <section class="secao-bloco" aria-labelledby="titulo-especificacoes">
-          <h2 id="titulo-especificacoes">Especificações Técnicas</h2>
-          <div class="tabela-responsiva">
-            <table class="tabela-tecnica">
-              <caption class="sr-only">Ficha técnica detalhada do equipamento selecionado</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Parâmetro</th>
-                  <th scope="col">Especificação</th>
-                </tr>
-              </thead>
-              <tbody id="tabela-ficha-tecnica"></tbody>
-            </table>
+      <!-- TELA 4: COMUNICADOS & DECISÕES -->
+      <section
+        class="tela"
+        id="tela-comunicados"
+        hidden
+        aria-labelledby="titulo-comunicados"
+      >
+        <header class="cabecalho-tela">
+          <div>
+            <h1 id="titulo-comunicados">
+              Comunicados &amp; Decisões Operacionais
+            </h1>
+            <p class="subtitulo-tela">
+              Mural oficial de alinhamento entre Engenharia de Produção,
+              Manutenção e Segurança do Trabalho.
+            </p>
           </div>
-        </section>
+        </header>
 
-        <section class="secao-bloco" aria-labelledby="titulo-historico">
-          <h2 id="titulo-historico">Histórico de Eventos e Alertas</h2>
-          <ol class="lista-historico" id="lista-historico"></ol>
-        </section>
-      </div>
-    </section>
+        <div class="grade-duas-colunas grade-duas-colunas--comunicados">
+          <section class="secao-bloco" aria-labelledby="titulo-form-comunicado">
+            <h2 id="titulo-form-comunicado">Publicar Novo Aviso</h2>
 
-    <!-- TELA 3: ORDEM DE SERVIÇO (OS) -->
-    <section class="tela" id="tela-ordem-servico" hidden aria-labelledby="titulo-os">
-      <header class="cabecalho-tela">
-        <div>
-          <h1 id="titulo-os">Ordem de Serviço (OS)</h1>
-          <p class="subtitulo-tela">Abertura de chamados técnicos com validação em tempo real e rascunho persistido no navegador.</p>
+            <form class="formulario" id="form-comunicado" novalidate>
+              <div class="campo">
+                <label for="com-titulo"
+                  >Título da diretriz
+                  <span class="campo__obrigatorio" aria-hidden="true"
+                    >*</span
+                  ></label
+                >
+                <input
+                  id="com-titulo"
+                  name="titulo"
+                  type="text"
+                  placeholder="Ex: Bloqueio LOTO obrigatório na prensa P-04"
+                  required
+                  aria-describedby="erro-com-titulo"
+                />
+                <span
+                  class="mensagem-erro"
+                  id="erro-com-titulo"
+                  aria-live="polite"
+                ></span>
+              </div>
+
+              <div class="formulario__grade">
+                <div class="campo">
+                  <label for="com-categoria"
+                    >Categoria
+                    <span class="campo__obrigatorio" aria-hidden="true"
+                      >*</span
+                    ></label
+                  >
+                  <select
+                    id="com-categoria"
+                    name="categoria"
+                    required
+                    aria-describedby="erro-com-categoria"
+                  >
+                    <option value="">Selecione a categoria...</option>
+                    <option value="Engenharia">Engenharia</option>
+                    <option value="Segurança NR-12">Segurança NR-12</option>
+                    <option value="Passagem de Turno">Passagem de Turno</option>
+                  </select>
+                  <span
+                    class="mensagem-erro"
+                    id="erro-com-categoria"
+                    aria-live="polite"
+                  ></span>
+                </div>
+
+                <div class="campo">
+                  <label for="com-autor"
+                    >Responsável / Setor
+                    <span class="campo__obrigatorio" aria-hidden="true"
+                      >*</span
+                    ></label
+                  >
+                  <input
+                    id="com-autor"
+                    name="autor"
+                    type="text"
+                    placeholder="Ex: Eng. Mariana Costa"
+                    required
+                    aria-describedby="erro-com-autor"
+                  />
+                  <span
+                    class="mensagem-erro"
+                    id="erro-com-autor"
+                    aria-live="polite"
+                  ></span>
+                </div>
+              </div>
+
+              <div class="campo">
+                <label for="com-mensagem"
+                  >Descrição da diretriz
+                  <span class="campo__obrigatorio" aria-hidden="true"
+                    >*</span
+                  ></label
+                >
+                <textarea
+                  id="com-mensagem"
+                  name="mensagem"
+                  rows="4"
+                  placeholder="Detalhe procedimentos, restrições de operação ou ações previstas para o próximo turno..."
+                  required
+                  aria-describedby="erro-com-mensagem"
+                ></textarea>
+                <span
+                  class="mensagem-erro"
+                  id="erro-com-mensagem"
+                  aria-live="polite"
+                ></span>
+              </div>
+
+              <div class="formulario__acoes">
+                <button class="btn btn--primario" type="submit">
+                  Publicar Comunicado
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <section class="secao-bloco" aria-labelledby="titulo-mural">
+            <div class="secao-bloco__topo secao-bloco__topo--wrap">
+              <h2 id="titulo-mural">Mural de Diretrizes</h2>
+              <div
+                class="filtros-categoria"
+                role="group"
+                aria-label="Filtrar comunicados por categoria"
+              >
+                <button
+                  class="chip-estado esta-ativo"
+                  type="button"
+                  data-categoria="todas"
+                  aria-pressed="true"
+                >
+                  Todas
+                </button>
+                <button
+                  class="chip-estado"
+                  type="button"
+                  data-categoria="Engenharia"
+                  aria-pressed="false"
+                >
+                  Engenharia
+                </button>
+                <button
+                  class="chip-estado"
+                  type="button"
+                  data-categoria="Segurança NR-12"
+                  aria-pressed="false"
+                >
+                  Segurança NR-12
+                </button>
+                <button
+                  class="chip-estado"
+                  type="button"
+                  data-categoria="Passagem de Turno"
+                  aria-pressed="false"
+                >
+                  Passagem de Turno
+                </button>
+              </div>
+            </div>
+
+            <div
+              class="mural-comunicados"
+              id="mural-comunicados"
+              aria-live="polite"
+            ></div>
+          </section>
         </div>
-      </header>
+      </section>
 
-      <div class="aviso-rascunho" id="aviso-rascunho" hidden role="status">
-        <span>Rascunho recuperado automaticamente do armazenamento local.</span>
-        <button class="btn btn--secundario btn--compacto" id="btn-descartar-rascunho" type="button">Descartar rascunho</button>
-      </div>
+      <footer class="rodape-planta">
+        <p>
+          Metalúrgica Digital • IHM Web Client-Side • Acessibilidade WCAG 2.1 AA
+        </p>
+      </footer>
+    </main>
 
-      <div class="grade-duas-colunas grade-duas-colunas--os">
-        <section class="secao-bloco" aria-labelledby="titulo-form-os">
-          <h2 id="titulo-form-os">Emitir Nova Ordem de Serviço</h2>
-
-          <form class="formulario" id="form-os" novalidate>
-            <div class="formulario__grade">
-              <div class="campo">
-                <label for="os-equipamento">Equipamento *</label>
-                <select id="os-equipamento" name="equipamento" required aria-describedby="erro-os-equipamento">
-                  <option value="">Selecione o equipamento...</option>
-                </select>
-                <span class="mensagem-erro" id="erro-os-equipamento" role="alert"></span>
-              </div>
-
-              <div class="campo">
-                <label for="os-prioridade">Prioridade *</label>
-                <select id="os-prioridade" name="prioridade" required aria-describedby="erro-os-prioridade">
-                  <option value="">Selecione a prioridade...</option>
-                  <option value="Crítica">Crítica (Parada Imediata)</option>
-                  <option value="Alta">Alta (Atendimento no Turno)</option>
-                  <option value="Média">Média (Programada 24h)</option>
-                  <option value="Baixa">Baixa (Preventiva)</option>
-                </select>
-                <span class="mensagem-erro" id="erro-os-prioridade" role="alert"></span>
-              </div>
-            </div>
-
-            <div class="campo">
-              <label for="os-nome">Nome do solicitante *</label>
-              <input id="os-nome" name="nome" type="text" placeholder="Ex: Carlos Eduardo Silva" required autocomplete="name" aria-describedby="erro-os-nome">
-              <span class="mensagem-erro" id="erro-os-nome" role="alert"></span>
-            </div>
-
-            <div class="formulario__grade">
-              <div class="campo">
-                <label for="os-email">E-mail corporativo *</label>
-                <input id="os-email" name="email" type="email" placeholder="carlos.silva@metalurgica.ind.br" required autocomplete="email" aria-describedby="erro-os-email">
-                <span class="mensagem-erro" id="erro-os-email" role="alert"></span>
-              </div>
-
-              <div class="campo">
-                <label for="os-telefone">Telefone / WhatsApp (mín. 10 dígitos) *</label>
-                <input id="os-telefone" name="telefone" type="tel" placeholder="(49) 99988-7766" required autocomplete="tel" aria-describedby="erro-os-telefone">
-                <span class="mensagem-erro" id="erro-os-telefone" role="alert"></span>
-              </div>
-            </div>
-
-            <div class="campo">
-              <div class="campo__cabecalho">
-                <label for="os-diagnostico">Diagnóstico técnico e sintomas observados *</label>
-                <span class="contador-caracteres" id="contador-diagnostico">0 / 15 caracteres mínimos</span>
-              </div>
-              <textarea id="os-diagnostico" name="diagnostico" rows="4" placeholder="Descreva o alarme exibido na célula, ruídos anormais, leituras de sensores ou bloqueios..." required aria-describedby="erro-os-diagnostico"></textarea>
-              <span class="mensagem-erro" id="erro-os-diagnostico" role="alert"></span>
-            </div>
-
-            <div class="formulario__acoes">
-              <button class="btn btn--primario" type="submit">Emitir Ordem de Serviço</button>
-              <button class="btn btn--secundario" id="btn-salvar-rascunho" type="button">Salvar Rascunho Local</button>
-              <button class="btn btn--secundario" id="btn-limpar-os" type="button">Limpar Campos</button>
-            </div>
-          </form>
-        </section>
-
-        <section class="secao-bloco" aria-labelledby="titulo-lista-os">
-          <div class="secao-bloco__topo">
-            <h2 id="titulo-lista-os">Ordens de Serviço Emitidas</h2>
-            <span class="pilula pilula--info" id="resumo-qtd-os">0 registros</span>
-          </div>
-          <div class="lista-os" id="lista-os" aria-live="polite"></div>
-        </section>
-      </div>
-    </section>
-
-    <!-- TELA 4: COMUNICADOS & DECISÕES -->
-    <section class="tela" id="tela-comunicados" hidden aria-labelledby="titulo-comunicados">
-      <header class="cabecalho-tela">
-        <div>
-          <h1 id="titulo-comunicados">Comunicados &amp; Decisões Operacionais</h1>
-          <p class="subtitulo-tela">Mural oficial de alinhamento entre Engenharia de Produção, Manutenção e Segurança do Trabalho.</p>
-        </div>
-      </header>
-
-      <div class="grade-duas-colunas grade-duas-colunas--comunicados">
-        <section class="secao-bloco" aria-labelledby="titulo-form-comunicado">
-          <h2 id="titulo-form-comunicado">Publicar Novo Aviso</h2>
-
-          <form class="formulario" id="form-comunicado" novalidate>
-            <div class="campo">
-              <label for="com-titulo">Título da diretriz *</label>
-              <input id="com-titulo" name="titulo" type="text" placeholder="Ex: Bloqueio LOTO obrigatório na prensa P-04" required aria-describedby="erro-com-titulo">
-              <span class="mensagem-erro" id="erro-com-titulo" role="alert"></span>
-            </div>
-
-            <div class="formulario__grade">
-              <div class="campo">
-                <label for="com-categoria">Categoria *</label>
-                <select id="com-categoria" name="categoria" required aria-describedby="erro-com-categoria">
-                  <option value="">Selecione a categoria...</option>
-                  <option value="Engenharia">Engenharia</option>
-                  <option value="Segurança NR-12">Segurança NR-12</option>
-                  <option value="Passagem de Turno">Passagem de Turno</option>
-                </select>
-                <span class="mensagem-erro" id="erro-com-categoria" role="alert"></span>
-              </div>
-
-              <div class="campo">
-                <label for="com-autor">Responsável / Setor *</label>
-                <input id="com-autor" name="autor" type="text" placeholder="Ex: Eng. Mariana Costa" required aria-describedby="erro-com-autor">
-                <span class="mensagem-erro" id="erro-com-autor" role="alert"></span>
-              </div>
-            </div>
-
-            <div class="campo">
-              <label for="com-mensagem">Descrição da diretriz *</label>
-              <textarea id="com-mensagem" name="mensagem" rows="4" placeholder="Detalhe procedimentos, restrições de operação ou ações previstas para o próximo turno..." required aria-describedby="erro-com-mensagem"></textarea>
-              <span class="mensagem-erro" id="erro-com-mensagem" role="alert"></span>
-            </div>
-
-            <div class="formulario__acoes">
-              <button class="btn btn--primario" type="submit">Publicar Comunicado</button>
-            </div>
-          </form>
-        </section>
-
-        <section class="secao-bloco" aria-labelledby="titulo-mural">
-          <div class="secao-bloco__topo secao-bloco__topo--wrap">
-            <h2 id="titulo-mural">Mural de Diretrizes</h2>
-            <div class="filtros-categoria" role="group" aria-label="Filtrar comunicados por categoria">
-              <button class="chip-estado esta-ativo" type="button" data-categoria="todas" aria-pressed="true">Todas</button>
-              <button class="chip-estado" type="button" data-categoria="Engenharia" aria-pressed="false">Engenharia</button>
-              <button class="chip-estado" type="button" data-categoria="Segurança NR-12" aria-pressed="false">Segurança NR-12</button>
-              <button class="chip-estado" type="button" data-categoria="Passagem de Turno" aria-pressed="false">Passagem de Turno</button>
-            </div>
-          </div>
-
-          <div class="mural-comunicados" id="mural-comunicados" aria-live="polite"></div>
-        </section>
-      </div>
-    </section>
-
-    <footer class="rodape-planta">
-      <p>Metalúrgica Digital • IHM Web Client-Side • Acessibilidade WCAG 2.1 AA</p>
-    </footer>
-  </main>
-
-  <div class="toast-aviso" id="toast-aviso" role="status" aria-live="polite" hidden></div>
-</body>
+    <div
+      class="toast-aviso"
+      id="toast-aviso"
+      role="status"
+      aria-live="polite"
+      hidden
+    ></div>
+  </body>
 </html>
