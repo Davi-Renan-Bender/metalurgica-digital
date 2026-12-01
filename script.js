@@ -178,7 +178,8 @@
           {
             data: "28/11/2026 11:10",
             nivel: "Ok",
-            descricao: "Reaperto de base e verificação de cortina de luz NR-12.",
+            descricao:
+              "Reaperto de base e verificação de cortina de luz NR-12.",
           },
         ],
       },
@@ -389,7 +390,8 @@
       },
       {
         id: "COM-2026-03",
-        titulo: "Passagem de turno 01 → 02: prensa P-04 sob monitoramento térmico",
+        titulo:
+          "Passagem de turno 01 → 02: prensa P-04 sob monitoramento térmico",
         categoria: "Passagem de Turno",
         autor: "Líder de Produção • Marcos Tavares",
         mensagem:
@@ -844,7 +846,7 @@
       dom.btnEngenheiro.setAttribute("aria-pressed", String(!ehTecnico));
     }
 
-    definirTexto(dom.perfilIcone, ehTecnico ? "⚒" : "▥");
+    definirTexto(dom.perfilIcone, ehTecnico ? "TC" : "EN");
     definirTexto(
       dom.perfilTitulo,
       ehTecnico
@@ -869,14 +871,10 @@
     );
     if (salvo) return normalizarTema(salvo);
 
-    const prefereEscuro = window.matchMedia?.(
-      "(prefers-color-scheme: dark)",
-    ).matches;
-    return prefereEscuro ? "dark" : "claro";
+    return normalizarTema(document.body.dataset.tema || "dark");
   }
 
   function aplicarTema(tema, persistir = true) {
-    // Usa "dark" para coincidir exatamente com body[data-tema="dark"] no style.css
     const temaNormalizado = normalizarTema(tema);
     const ehEscuro = temaNormalizado === "dark";
 
@@ -887,15 +885,12 @@
       dom.btnAlternarTema.setAttribute("aria-pressed", String(ehEscuro));
     }
     definirTexto(dom.iconeTema, ehEscuro ? "☀" : "☾");
-    definirTexto(
-      dom.rotuloTema,
-      ehEscuro ? "Ativar modo claro" : "Ativar modo escuro",
-    );
+    definirTexto(dom.rotuloTema, ehEscuro ? "Modo claro" : "Modo escuro");
 
     if (dom.metaThemeColor) {
       dom.metaThemeColor.setAttribute(
         "content",
-        ehEscuro ? "#0b1220" : "#0e1930",
+        ehEscuro ? "#0e141d" : "#f3f5f8",
       );
     }
 
