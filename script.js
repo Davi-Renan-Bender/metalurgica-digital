@@ -428,7 +428,6 @@
      ========================================================= */
   const CHAVES_STORAGE = Object.freeze({
     perfil: "ihm_metalurgica_perfil",
-    tema: "ihm_metalurgica_tema",
     rascunhoOs: "ihm_metalurgica_rascunho_os",
     listaOs: "ihm_metalurgica_ordens_servico",
     comunicados: "ihm_metalurgica_comunicados",
@@ -441,11 +440,26 @@
     comunicados: "Comunicados e Decisões | Metalúrgica Digital IHM",
   });
 
+  const PERFIS = Object.freeze({
+    tecnico: {
+      icone: "wrench",
+      titulo: "Perfil: Técnico de Manutenção (Tablet Chão de Fábrica)",
+      descricao:
+        "Alvos de toque ampliados (52px), alerta crítico reforçado e acesso imediato à abertura de Ordem de Serviço.",
+    },
+    engenheiro: {
+      icone: "bar-chart-3",
+      titulo: "Perfil: Engenheiro de Produção (Análise & Decisão)",
+      descricao:
+        "Painel analítico de OEE por setor ativado, visão comparativa da planta e atalho direto para diretrizes operacionais.",
+    },
+  });
+
   const SENSORES_TELEMETRIA = Object.freeze([
-    { chave: "temperatura", titulo: "Temperatura" },
-    { chave: "corrente", titulo: "Corrente Elétrica" },
-    { chave: "ciclos", titulo: "Contador de Ciclos" },
-    { chave: "vibracao", titulo: "Vibração Mecânica" },
+    { chave: "temperatura", titulo: "Temperatura", icone: "thermometer" },
+    { chave: "corrente", titulo: "Corrente Elétrica", icone: "zap" },
+    { chave: "ciclos", titulo: "Contador de Ciclos", icone: "repeat" },
+    { chave: "vibracao", titulo: "Vibração Mecânica", icone: "activity" },
   ]);
 
   const PRIORIDADES_VALIDAS = new Set(["Crítica", "Alta", "Média", "Baixa"]);
@@ -456,10 +470,20 @@
   ]);
   const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   const IMAGEM_PADRAO_ATIVO = "assets/robo.svg";
+  const MIN_DIAGNOSTICO = 15;
 
   const ATIVOS_POR_ID = new Map(
     ATIVOS_PLANTA.map((ativo) => [ativo.id, ativo]),
   );
+
+  const FORMATADOR_DECIMAL = new Intl.NumberFormat("pt-BR", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+
+  const FORMATADOR_INTEIRO = new Intl.NumberFormat("pt-BR", {
+    maximumFractionDigits: 0,
+  });
 
   /* =========================================================
      3. UTILITÁRIOS (ANTI-XSS, FORMATAÇÃO, DOM E STORAGE)
@@ -469,7 +493,6 @@
     return JSON.parse(JSON.stringify(dado));
   }
 
-  // Sanitiza entradas antes de salvar ou renderizar (sempre combinado com textContent)
   function sanitizarTexto(valor) {
     return String(valor ?? "")
       .replace(/[<>]/g, "")
@@ -518,6 +541,13 @@
     }).format(new Date());
   }
 
+  function formatarValorSensor(valor, unidade) {
+    if (unidade === "ciclos" || Number.isInteger(valor)) {
+      return `${FORMATADOR_INTEIRO.format(valor)} ${unidade}`;
+    }
+    return `${FORMATADOR_DECIMAL.format(valor)} ${unidade}`;
+  }
+
   function slugEstado(estado) {
     if (estado === "Ok") return "ok";
     if (estado === "Atenção") return "atencao";
@@ -530,14 +560,23 @@
     return "falha";
   }
 
+  function classePrioridade(prioridade) {
+    if (prioridade === "Crítica") return "falha";
+    if (prioridade === "Alta") return "atencao";
+    if (prioridade === "Baixa") return "ok";
+    return "info";
+  }
+
+  function classeCategoria(categoria) {
+    if (categoria === "Segurança NR-12") return "falha";
+    if (categoria === "Passagem de Turno") return "atencao";
+    return "info";
+  }
+
   function obterPrioridadeSugerida(estado) {
     if (estado === "Falha") return "Crítica";
     if (estado === "Atenção") return "Alta";
     return "Baixa";
-  }
-
-  function normalizarTema(valor) {
-    return valor === "dark" || valor === "escuro" ? "dark" : "claro";
   }
 
   function criarElemento(tag, opcoes = {}) {
@@ -558,6 +597,22 @@
     }
     if (opcoes.filhos) el.append(...opcoes.filhos);
     return el;
+  }
+
+  function criarIconeLucide(nome, tamanho = "sm") {
+    return criarElemento("i", {
+      classe: `icone-lucide icone-lucide--${tamanho}`,
+      atributos: {
+        "data-lucide": nome,
+        "aria-hidden": "true",
+      },
+    });
+  }
+
+  function atualizarIconesLucide() {
+    if (window.lucide && typeof window.lucide.createIcons === "function") {
+      window.lucide.createIcons();
+    }
   }
 
   function sanitizarItemOs(item) {
@@ -647,7 +702,7 @@
      ========================================================= */
   const estado = {
     telaAtual: "monitoramento",
-    temaAtual: "claro",
+    perfilAtual: "tecnico",
     filtroEstado: "todos",
     filtroCategoria: "todas",
     ativoSelecionadoId: ATIVOS_PLANTA[0]?.id ?? "",
@@ -665,7 +720,6 @@
     const $$ = (seletor) => Array.from(document.querySelectorAll(seletor));
 
     return {
-      metaThemeColor: $('meta[name="theme-color"]'),
       telas: {
         monitoramento: $("#tela-monitoramento"),
         detalhe: $("#tela-detalhe"),
@@ -680,9 +734,6 @@
 
       btnTecnico: $("#btn-perfil-tecnico"),
       btnEngenheiro: $("#btn-perfil-engenheiro"),
-      btnAlternarTema: $("#btn-alternar-tema"),
-      iconeTema: $("#icone-tema"),
-      rotuloTema: $("#rotulo-tema"),
       perfilIcone: $("#perfil-icone"),
       perfilTitulo: $("#perfil-titulo"),
       perfilDescricao: $("#perfil-descricao"),
@@ -692,26 +743,31 @@
       navComunicados: $("#nav-qtd-comunicados"),
 
       bannerCritico: $("#banner-critico"),
+      bannerCriticoSinal: $("#banner-critico-sinal"),
       tituloAlertaCritico: $("#titulo-alerta-critico"),
       textoQtdCriticos: $("#texto-qtd-criticos"),
       ativoCriticoNome: $("#ativo-critico-nome"),
       ativoCriticoResumo: $("#ativo-critico-resumo"),
       btnInspecionarCritico: $("#btn-inspecionar-critico"),
       btnOsCritico: $("#btn-os-critico"),
+
       kpiOee: $("#kpi-oee"),
       kpiOk: $("#kpi-ok"),
       kpiTotal: $("#kpi-total"),
       kpiAtencao: $("#kpi-atencao"),
       kpiFalha: $("#kpi-falha"),
+
+      painelAnalitico: $("#painel-analitico"),
       gradeOeeSetores: $("#grade-oee-setores"),
+
       filtroBusca: $("#filtro-busca"),
       filtroSetor: $("#filtro-setor"),
       btnLimparFiltros: $("#btn-limpar-filtros"),
-      btnRedefinirVazio: $("#btn-redefinir-vazio"),
-      chipsEstado: $$("[data-estado]"),
+      chipsEstado: $$(".chip-estado[data-estado]"),
       anuncioResultados: $("#anuncio-resultados"),
       gradeAtivos: $("#grade-ativos"),
       estadoVazio: $("#estado-vazio"),
+      btnRedefinirVazio: $("#btn-redefinir-vazio"),
 
       detalheCodigo: $("#detalhe-codigo"),
       detalheBadge: $("#detalhe-badge"),
@@ -732,393 +788,457 @@
       btnDescartarRascunho: $("#btn-descartar-rascunho"),
       formOs: $("#form-os"),
       osEquipamento: $("#os-equipamento"),
+      erroOsEquipamento: $("#erro-os-equipamento"),
       osPrioridade: $("#os-prioridade"),
+      erroOsPrioridade: $("#erro-os-prioridade"),
       osNome: $("#os-nome"),
+      erroOsNome: $("#erro-os-nome"),
       osEmail: $("#os-email"),
+      erroOsEmail: $("#erro-os-email"),
       osTelefone: $("#os-telefone"),
-      osDiagnostico: $("#os-diagnostico"),
+      erroOsTelefone: $("#erro-os-telefone"),
       contadorDiagnostico: $("#contador-diagnostico"),
+      osDiagnostico: $("#os-diagnostico"),
+      erroOsDiagnostico: $("#erro-os-diagnostico"),
       btnSalvarRascunho: $("#btn-salvar-rascunho"),
       btnLimparOs: $("#btn-limpar-os"),
-      listaOs: $("#lista-os"),
       resumoQtdOs: $("#resumo-qtd-os"),
+      listaOs: $("#lista-os"),
 
       formComunicado: $("#form-comunicado"),
       comTitulo: $("#com-titulo"),
+      erroComTitulo: $("#erro-com-titulo"),
       comCategoria: $("#com-categoria"),
+      erroComCategoria: $("#erro-com-categoria"),
       comAutor: $("#com-autor"),
+      erroComAutor: $("#erro-com-autor"),
       comMensagem: $("#com-mensagem"),
-      chipsCategoria: $$("[data-categoria]"),
+      erroComMensagem: $("#erro-com-mensagem"),
+      chipsCategoria: $$(".chip-estado[data-categoria]"),
       muralComunicados: $("#mural-comunicados"),
     };
   }
 
-  function definirTexto(el, texto) {
-    if (el) el.textContent = texto;
-  }
-
+  /* =========================================================
+     5. FEEDBACK (TOAST), RELÓGIO, PERFIL E NAVEGAÇÃO
+     ========================================================= */
   function exibirToast(mensagem) {
     if (!dom.toast) return;
-    window.clearTimeout(estado.toastTimerId);
-    dom.toast.hidden = false;
-    dom.toast.textContent = "";
+    if (estado.toastTimerId) {
+      window.clearTimeout(estado.toastTimerId);
+    }
 
-    // Força novo anúncio em leitores de tela quando mensagens se repetem
-    window.requestAnimationFrame(() => {
-      if (dom.toast) dom.toast.textContent = mensagem;
-    });
+    dom.toast.textContent = mensagem;
+    dom.toast.hidden = false;
+    dom.toast.classList.add("esta-visivel");
 
     estado.toastTimerId = window.setTimeout(() => {
-      if (dom.toast) dom.toast.hidden = true;
-    }, 4000);
+      dom.toast.classList.remove("esta-visivel");
+      dom.toast.hidden = true;
+      estado.toastTimerId = null;
+    }, 3600);
   }
 
-  function atualizarGrupoChips(chips, atributo, valorSelecionado) {
-    chips.forEach((chip) => {
-      const ativo = chip.dataset[atributo] === valorSelecionado;
-      chip.classList.toggle("esta-ativo", ativo);
-      chip.setAttribute("aria-pressed", String(ativo));
-    });
+  function atualizarRelogio() {
+    if (!dom.relogio) return;
+    const hora = formatarHoraAtual();
+    dom.relogio.textContent = hora;
+    dom.relogio.setAttribute("datetime", hora);
   }
 
-  /* =========================================================
-     5. NAVEGAÇÃO, PERFIL (PERSONAS) E TEMA CLARO / ESCURO
-     ========================================================= */
-  function navegarPara(nomeTela, opcoes = {}) {
+  function iniciarRelogio() {
+    atualizarRelogio();
+    if (estado.relogioTimerId) window.clearInterval(estado.relogioTimerId);
+    estado.relogioTimerId = window.setInterval(atualizarRelogio, 15000);
+  }
+
+  function aplicarPerfil(perfil, salvar = true) {
+    const perfilValido = perfil === "engenheiro" ? "engenheiro" : "tecnico";
+    const config = PERFIS[perfilValido];
+    estado.perfilAtual = perfilValido;
+
+    document.body.dataset.perfil = perfilValido;
+
+    if (dom.btnTecnico) {
+      const ativo = perfilValido === "tecnico";
+      dom.btnTecnico.classList.toggle("esta-ativo", ativo);
+      dom.btnTecnico.setAttribute("aria-pressed", String(ativo));
+    }
+
+    if (dom.btnEngenheiro) {
+      const ativo = perfilValido === "engenheiro";
+      dom.btnEngenheiro.classList.toggle("esta-ativo", ativo);
+      dom.btnEngenheiro.setAttribute("aria-pressed", String(ativo));
+    }
+
+    if (dom.perfilIcone) {
+      dom.perfilIcone.replaceChildren(criarIconeLucide(config.icone, "md"));
+    }
+    if (dom.perfilTitulo) dom.perfilTitulo.textContent = config.titulo;
+    if (dom.perfilDescricao) dom.perfilDescricao.textContent = config.descricao;
+
+    if (dom.painelAnalitico) {
+      dom.painelAnalitico.hidden = perfilValido !== "engenheiro";
+    }
+
+    if (salvar) {
+      Storage.salvar(CHAVES_STORAGE.perfil, perfilValido);
+    }
+
+    atualizarIconesLucide();
+  }
+
+  function navegarParaTela(nomeTela, opcoes = {}) {
     if (!dom.telas[nomeTela]) return;
-
     estado.telaAtual = nomeTela;
 
     Object.entries(dom.telas).forEach(([chave, secao]) => {
-      if (secao) secao.hidden = chave !== nomeTela;
+      if (!secao) return;
+      secao.hidden = chave !== nomeTela;
     });
 
     dom.botoesNav.forEach((btn) => {
-      const ehAtual = btn.dataset.tela === nomeTela;
-      btn.classList.toggle("esta-atual", ehAtual);
-      if (ehAtual) btn.setAttribute("aria-current", "page");
-      else btn.removeAttribute("aria-current");
+      const atual = btn.dataset.tela === nomeTela;
+      btn.classList.toggle("esta-atual", atual);
+      if (atual) {
+        btn.setAttribute("aria-current", "page");
+      } else {
+        btn.removeAttribute("aria-current");
+      }
     });
 
     document.title = TITULOS_TELAS[nomeTela] || document.title;
 
     if (nomeTela === "detalhe") {
-      if (opcoes.ativoId && ATIVOS_POR_ID.has(opcoes.ativoId)) {
-        estado.ativoSelecionadoId = opcoes.ativoId;
-      }
       renderizarDetalheAtivo(estado.ativoSelecionadoId);
     }
 
-    if (nomeTela === "ordem-servico" && opcoes.ativoId && dom.osEquipamento) {
-      if (ATIVOS_POR_ID.has(opcoes.ativoId)) {
-        dom.osEquipamento.value = opcoes.ativoId;
-        validarCampoOs("equipamento");
-      }
-      if (
-        opcoes.prioridade &&
-        PRIORIDADES_VALIDAS.has(opcoes.prioridade) &&
-        dom.osPrioridade
-      ) {
-        dom.osPrioridade.value = opcoes.prioridade;
-        validarCampoOs("prioridade");
-      }
+    if (opcoes.moverFoco) {
+      const reduzMovimento = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      window.scrollTo({
+        top: 0,
+        behavior: reduzMovimento ? "auto" : "smooth",
+      });
+      dom.conteudoPrincipal?.focus({ preventScroll: true });
     }
-
-    dom.conteudoPrincipal?.focus({ preventScroll: true });
-    const reduzirMovimento = window.matchMedia?.(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    window.scrollTo({ top: 0, behavior: reduzirMovimento ? "auto" : "smooth" });
   }
 
-  function aplicarPerfil(perfil, persistir = true) {
-    const ehTecnico = perfil !== "engenheiro";
-    const perfilNormalizado = ehTecnico ? "tecnico" : "engenheiro";
-
-    document.body.dataset.perfil = perfilNormalizado;
-
-    if (dom.btnTecnico) {
-      dom.btnTecnico.classList.toggle("esta-ativo", ehTecnico);
-      dom.btnTecnico.setAttribute("aria-pressed", String(ehTecnico));
+  function abrirDetalheAtivo(ativoId) {
+    if (ATIVOS_POR_ID.has(ativoId)) {
+      estado.ativoSelecionadoId = ativoId;
     }
-    if (dom.btnEngenheiro) {
-      dom.btnEngenheiro.classList.toggle("esta-ativo", !ehTecnico);
-      dom.btnEngenheiro.setAttribute("aria-pressed", String(!ehTecnico));
-    }
-
-    definirTexto(dom.perfilIcone, ehTecnico ? "TC" : "EN");
-    definirTexto(
-      dom.perfilTitulo,
-      ehTecnico
-        ? "Perfil: Técnico de Manutenção (Tablet Chão de Fábrica)"
-        : "Perfil: Engenheiro de Produção (Sala de Controle • Desktop)",
-    );
-    definirTexto(
-      dom.perfilDescricao,
-      ehTecnico
-        ? "Alvos de toque ampliados (52px), alerta crítico reforçado e acesso imediato à abertura de Ordem de Serviço."
-        : "Visão analítica com comparativo de OEE por setor, filtros combinados e registro de diretrizes operacionais.",
-    );
-
-    if (persistir) Storage.salvar(CHAVES_STORAGE.perfil, perfilNormalizado);
+    navegarParaTela("detalhe", { moverFoco: true });
   }
 
-  function obterTemaInicial() {
-    const salvo = Storage.ler(
-      CHAVES_STORAGE.tema,
-      null,
-      (v) => typeof v === "string" && v.length > 0,
-    );
-    if (salvo) return normalizarTema(salvo);
+  function abrirOsParaAtivo(ativoId) {
+    const ativo = ATIVOS_POR_ID.get(ativoId);
+    navegarParaTela("ordem-servico", { moverFoco: true });
 
-    return normalizarTema(document.body.dataset.tema || "dark");
-  }
-
-  function aplicarTema(tema, persistir = true) {
-    const temaNormalizado = normalizarTema(tema);
-    const ehEscuro = temaNormalizado === "dark";
-
-    estado.temaAtual = temaNormalizado;
-    document.body.dataset.tema = temaNormalizado;
-
-    if (dom.btnAlternarTema) {
-      dom.btnAlternarTema.setAttribute("aria-pressed", String(ehEscuro));
+    if (ativo && dom.osEquipamento && dom.osPrioridade) {
+      dom.osEquipamento.value = ativo.id;
+      dom.osPrioridade.value = obterPrioridadeSugerida(ativo.estado);
+      limparErroCampo(dom.osEquipamento, dom.erroOsEquipamento);
+      limparErroCampo(dom.osPrioridade, dom.erroOsPrioridade);
+      salvarRascunhoAutomatico();
+      exibirToast(`OS pré-preenchida para ${ativo.id} (${ativo.nome}).`);
+      dom.osNome?.focus();
     }
-    definirTexto(dom.iconeTema, ehEscuro ? "☀" : "☾");
-    definirTexto(dom.rotuloTema, ehEscuro ? "Modo claro" : "Modo escuro");
-
-    if (dom.metaThemeColor) {
-      dom.metaThemeColor.setAttribute(
-        "content",
-        ehEscuro ? "#0e141d" : "#f3f5f8",
-      );
-    }
-
-    if (persistir) Storage.salvar(CHAVES_STORAGE.tema, temaNormalizado);
   }
 
   /* =========================================================
-     6. TELA 1 — MONITORAMENTO, INDICADORES E FILTROS
+     6. TELA 1: MONITORAMENTO (KPIS, BANNER, OEE E FILTROS)
      ========================================================= */
-  function agruparPorSetor() {
-    const mapa = new Map();
-    ATIVOS_PLANTA.forEach((ativo) => {
-      if (!mapa.has(ativo.setor)) mapa.set(ativo.setor, []);
-      mapa.get(ativo.setor).push(ativo);
-    });
-    return mapa;
-  }
-
-  function popularSeletoresEquipamentos() {
-    const setoresMap = agruparPorSetor();
+  function popularSeletoresBase() {
+    const setores = [...new Set(ATIVOS_PLANTA.map((a) => a.setor))].sort(
+      (a, b) => a.localeCompare(b, "pt-BR"),
+    );
 
     if (dom.filtroSetor) {
-      const frag = document.createDocumentFragment();
-      frag.append(
-        criarElemento("option", {
-          valor: "",
-          texto: `Todos os setores (${setoresMap.size})`,
-        }),
+      dom.filtroSetor.replaceChildren(
+        criarElemento("option", { valor: "", texto: "Todos os setores" }),
+        ...setores.map((setor) =>
+          criarElemento("option", { valor: setor, texto: setor }),
+        ),
       );
-      setoresMap.forEach((lista, setor) => {
-        frag.append(
-          criarElemento("option", {
-            valor: setor,
-            texto: `${setor} (${lista.length})`,
-          }),
-        );
-      });
-      dom.filtroSetor.replaceChildren(frag);
     }
 
     if (dom.seletorAtivoDetalhe) {
-      const frag = document.createDocumentFragment();
-      ATIVOS_PLANTA.forEach((ativo) => {
-        frag.append(
+      dom.seletorAtivoDetalhe.replaceChildren(
+        ...ATIVOS_PLANTA.map((ativo) =>
           criarElemento("option", {
             valor: ativo.id,
             texto: `${ativo.id} — ${ativo.nome}`,
           }),
-        );
-      });
-      dom.seletorAtivoDetalhe.replaceChildren(frag);
+        ),
+      );
     }
 
     if (dom.osEquipamento) {
-      const frag = document.createDocumentFragment();
-      frag.append(
+      dom.osEquipamento.replaceChildren(
         criarElemento("option", {
           valor: "",
           texto: "Selecione o equipamento...",
         }),
-      );
-      ATIVOS_PLANTA.forEach((ativo) => {
-        frag.append(
+        ...ATIVOS_PLANTA.map((ativo) =>
           criarElemento("option", {
             valor: ativo.id,
-            texto: `${ativo.id} — ${ativo.nome} (${ativo.estado})`,
+            texto: `${ativo.id} — ${ativo.nome} (${ativo.setor})`,
           }),
-        );
-      });
-      dom.osEquipamento.replaceChildren(frag);
+        ),
+      );
     }
   }
 
-  function renderizarAnaliticoSetores() {
-    if (!dom.gradeOeeSetores) return;
-    const setoresMap = agruparPorSetor();
-    const frag = document.createDocumentFragment();
-
-    setoresMap.forEach((ativosSetor, setor) => {
-      const soma = ativosSetor.reduce((acc, item) => acc + item.oee, 0);
-      const media = ativosSetor.length > 0 ? soma / ativosSetor.length : 0;
-      const percentualLimitado = Math.max(0, Math.min(100, media));
-      const cor = classeOee(media);
-
-      const preenchimento = criarElemento("div", {
-        classe: `trilha-progresso__preenchimento trilha-progresso__preenchimento--${cor}`,
-      });
-      preenchimento.style.width = `${percentualLimitado}%`;
-
-      frag.append(
-        criarElemento("div", {
-          classe: "barra-setor",
-          filhos: [
-            criarElemento("div", {
-              classe: "barra-setor__topo",
-              filhos: [
-                criarElemento("span", { texto: setor }),
-                criarElemento("span", { texto: `${media.toFixed(1)}%` }),
-              ],
-            }),
-            criarElemento("div", {
-              classe: "trilha-progresso",
-              atributos: {
-                role: "progressbar",
-                "aria-label": `OEE médio do setor ${setor}`,
-                "aria-valuemin": 0,
-                "aria-valuemax": 100,
-                "aria-valuenow": Math.round(percentualLimitado),
-              },
-              filhos: [preenchimento],
-            }),
-          ],
-        }),
-      );
-    });
-
-    dom.gradeOeeSetores.replaceChildren(frag);
-  }
-
-  function atualizarIndicadoresMonitoramento() {
+  function renderizarResumoPlanta() {
     const total = ATIVOS_PLANTA.length;
-    const ok = [];
-    const atencao = [];
-    const falhas = [];
-    let somaOee = 0;
+    const ativosOk = ATIVOS_PLANTA.filter((a) => a.estado === "Ok");
+    const ativosAtencao = ATIVOS_PLANTA.filter((a) => a.estado === "Atenção");
+    const ativosFalha = ATIVOS_PLANTA.filter((a) => a.estado === "Falha");
 
-    ATIVOS_PLANTA.forEach((ativo) => {
-      somaOee += ativo.oee;
-      if (ativo.estado === "Ok") ok.push(ativo);
-      else if (ativo.estado === "Atenção") atencao.push(ativo);
-      else falhas.push(ativo);
-    });
-
+    const somaOee = ATIVOS_PLANTA.reduce((acc, item) => acc + item.oee, 0);
     const mediaOee = total > 0 ? somaOee / total : 0;
 
-    definirTexto(dom.kpiOee, `${mediaOee.toFixed(1)}%`);
-    definirTexto(dom.kpiOk, String(ok.length));
-    definirTexto(dom.kpiTotal, `de ${total} ativos`);
-    definirTexto(dom.kpiAtencao, String(atencao.length));
-    definirTexto(dom.kpiFalha, String(falhas.length));
-    definirTexto(dom.navFalhas, String(falhas.length));
+    if (dom.kpiOee) {
+      dom.kpiOee.textContent = `${FORMATADOR_DECIMAL.format(mediaOee)}%`;
+    }
+    if (dom.kpiOk) dom.kpiOk.textContent = String(ativosOk.length);
+    if (dom.kpiTotal) dom.kpiTotal.textContent = `de ${total} ativos`;
+    if (dom.kpiAtencao)
+      dom.kpiAtencao.textContent = String(ativosAtencao.length);
+    if (dom.kpiFalha) dom.kpiFalha.textContent = String(ativosFalha.length);
 
-    const haFalhas = falhas.length > 0;
-    dom.bannerCritico?.classList.toggle("banner-critico--normal", !haFalhas);
+    if (dom.navFalhas) {
+      dom.navFalhas.textContent = String(ativosFalha.length);
+      dom.navFalhas.hidden = ativosFalha.length === 0;
+    }
 
-    if (haFalhas) {
-      // Prioriza o ativo em falha com menor OEE
-      const principal = [...falhas].sort((a, b) => a.oee - b.oee)[0];
-      estado.ativoCriticoAtualId = principal.id;
-      definirTexto(dom.tituloAlertaCritico, "AÇÃO IMEDIATA NECESSÁRIA");
-      definirTexto(
-        dom.textoQtdCriticos,
-        `${falhas.length} equipamento(s) em falha crítica`,
-      );
-      definirTexto(
-        dom.ativoCriticoNome,
-        `${principal.nome} (${principal.id}) — ${principal.setor}`,
-      );
-      definirTexto(dom.ativoCriticoResumo, principal.diagnostico);
-    } else {
+    renderizarBannerCritico(ativosFalha);
+    renderizarPainelAnalitico();
+  }
+
+  function renderizarBannerCritico(ativosFalha) {
+    if (!dom.bannerCritico) return;
+
+    if (ativosFalha.length === 0) {
       estado.ativoCriticoAtualId = null;
-      definirTexto(dom.tituloAlertaCritico, "OPERAÇÃO ESTÁVEL");
-      definirTexto(dom.textoQtdCriticos, "0 falhas críticas ativas");
-      definirTexto(
-        dom.ativoCriticoNome,
-        "Todos os equipamentos operando sem bloqueio crítico",
-      );
-      definirTexto(
-        dom.ativoCriticoResumo,
-        "Continue monitorando alertas preditivos na grade abaixo.",
-      );
+      dom.bannerCritico.classList.add("banner-critico--estavel");
+      if (dom.bannerCriticoSinal) {
+        dom.bannerCriticoSinal.replaceChildren(
+          criarIconeLucide("circle-check", "lg"),
+        );
+      }
+      if (dom.tituloAlertaCritico) {
+        dom.tituloAlertaCritico.textContent = "PLANTA EM OPERAÇÃO ESTÁVEL";
+      }
+      if (dom.textoQtdCriticos) {
+        dom.textoQtdCriticos.textContent = "0 equipamentos em falha";
+      }
+      if (dom.ativoCriticoNome) {
+        dom.ativoCriticoNome.textContent = "Nenhuma parada crítica ativa";
+      }
+      if (dom.ativoCriticoResumo) {
+        dom.ativoCriticoResumo.textContent =
+          "Todos os ativos conectados estão operando dentro dos parâmetros seguros.";
+      }
+      if (dom.btnInspecionarCritico) dom.btnInspecionarCritico.hidden = true;
+      if (dom.btnOsCritico) dom.btnOsCritico.hidden = true;
+      atualizarIconesLucide();
+      return;
     }
 
-    if (dom.btnInspecionarCritico) {
-      dom.btnInspecionarCritico.disabled = !haFalhas;
-    }
-    if (dom.btnOsCritico) {
-      dom.btnOsCritico.disabled = !haFalhas;
-    }
+    const principal = ativosFalha[0];
+    estado.ativoCriticoAtualId = principal.id;
+    dom.bannerCritico.classList.remove("banner-critico--estavel");
 
-    renderizarAnaliticoSetores();
+    if (dom.bannerCriticoSinal) {
+      dom.bannerCriticoSinal.replaceChildren(
+        criarIconeLucide("triangle-alert", "lg"),
+      );
+    }
+    if (dom.tituloAlertaCritico) {
+      dom.tituloAlertaCritico.textContent = "ALERTA CRÍTICO ATIVO";
+    }
+    if (dom.textoQtdCriticos) {
+      const sufixo =
+        ativosFalha.length === 1
+          ? "equipamento em falha"
+          : "equipamentos em falha";
+      dom.textoQtdCriticos.textContent = `${ativosFalha.length} ${sufixo}`;
+    }
+    if (dom.ativoCriticoNome) {
+      dom.ativoCriticoNome.textContent = `${principal.id} — ${principal.nome}`;
+    }
+    if (dom.ativoCriticoResumo) {
+      dom.ativoCriticoResumo.textContent = `${principal.setor} • ${principal.diagnostico}`;
+    }
+    if (dom.btnInspecionarCritico) dom.btnInspecionarCritico.hidden = false;
+    if (dom.btnOsCritico) dom.btnOsCritico.hidden = false;
+    atualizarIconesLucide();
+  }
+
+  function renderizarPainelAnalitico() {
+    if (!dom.gradeOeeSetores) return;
+
+    const grupos = new Map();
+    ATIVOS_PLANTA.forEach((ativo) => {
+      if (!grupos.has(ativo.setor)) {
+        grupos.set(ativo.setor, []);
+      }
+      grupos.get(ativo.setor).push(ativo);
+    });
+
+    const cartoes = Array.from(grupos.entries()).map(([setor, lista]) => {
+      const media =
+        lista.reduce((soma, item) => soma + item.oee, 0) / lista.length;
+      const classe = classeOee(media);
+      const largura = Math.min(100, Math.max(0, Math.round(media)));
+      const qtdFalhas = lista.filter((a) => a.estado === "Falha").length;
+      const qtdAtencao = lista.filter((a) => a.estado === "Atenção").length;
+
+      const barra = criarElemento("div", {
+        classe: "barra-progresso",
+        atributos: {
+          role: "progressbar",
+          "aria-label": `OEE do setor ${setor}`,
+          "aria-valuemin": "0",
+          "aria-valuemax": "100",
+          "aria-valuenow": String(largura),
+        },
+        filhos: [
+          criarElemento("span", {
+            classe: `barra-progresso__preenchimento barra-progresso__preenchimento--${classe}`,
+            atributos: { style: `width: ${largura}%` },
+          }),
+        ],
+      });
+
+      const resumoStatus =
+        qtdFalhas > 0
+          ? `${qtdFalhas} falha(s) ativa(s)`
+          : qtdAtencao > 0
+            ? `${qtdAtencao} ativo(s) em atenção`
+            : "Todos nominais";
+
+      return criarElemento("article", {
+        classe: "cartao-oee-setor",
+        filhos: [
+          criarElemento("div", {
+            classe: "cartao-oee-setor__topo",
+            filhos: [
+              criarElemento("h3", { texto: setor }),
+              criarElemento("span", {
+                classe: `pilula pilula--${classe}`,
+                texto: `${FORMATADOR_DECIMAL.format(media)}%`,
+              }),
+            ],
+          }),
+          barra,
+          criarElemento("p", {
+            classe: "cartao-oee-setor__meta",
+            texto: `${lista.length} ativo(s) • ${resumoStatus}`,
+          }),
+        ],
+      });
+    });
+
+    dom.gradeOeeSetores.replaceChildren(...cartoes);
   }
 
   function obterAtivosFiltrados() {
     const termo = normalizarBusca(dom.filtroBusca?.value);
-    const setorSelecionado = dom.filtroSetor?.value ?? "";
+    const setor = dom.filtroSetor?.value || "";
+    const estadoFiltro = estado.filtroEstado;
 
     return ATIVOS_PLANTA.filter((ativo) => {
-      const bateEstado =
-        estado.filtroEstado === "todos" || ativo.estado === estado.filtroEstado;
-      if (!bateEstado) return false;
-
-      const bateSetor = !setorSelecionado || ativo.setor === setorSelecionado;
-      if (!bateSetor) return false;
-
+      if (setor && ativo.setor !== setor) return false;
+      if (estadoFiltro !== "todos" && ativo.estado !== estadoFiltro) {
+        return false;
+      }
       if (!termo) return true;
-      return [ativo.id, ativo.nome, ativo.setor, ativo.diagnostico].some(
-        (campo) => normalizarBusca(campo).includes(termo),
+
+      const textoPesquisa = normalizarBusca(
+        `${ativo.id} ${ativo.nome} ${ativo.setor} ${ativo.diagnostico}`,
       );
+      return textoPesquisa.includes(termo);
     });
   }
 
   function criarCartaoAtivo(ativo) {
     const slug = slugEstado(ativo.estado);
-    const metricas = [
-      [
-        "Temp.",
-        `${ativo.telemetria.temperatura.valor}${ativo.telemetria.temperatura.unidade}`,
-      ],
-      ["OEE", `${ativo.oee.toFixed(1)}%`],
-      [
-        "Vibração",
-        `${ativo.telemetria.vibracao.valor} ${ativo.telemetria.vibracao.unidade}`,
-      ],
-    ].map(([rotulo, valor]) =>
-      criarElemento("div", {
-        classe: "mini-metrica",
-        filhos: [
-          criarElemento("span", { texto: rotulo }),
-          criarElemento("strong", { texto: valor }),
-        ],
-      }),
-    );
+    const classeMediaOee = classeOee(ativo.oee);
 
-    const classeBtnOs =
-      ativo.estado === "Falha"
-        ? "btn btn--perigo btn--compacto"
-        : "btn btn--primario btn--compacto";
+    const badge = criarElemento("span", {
+      classe: `badge-estado badge-estado--${slug}`,
+      filhos: [
+        criarElemento("span", {
+          classe: `ponto-estado ponto-estado--${slug}`,
+          atributos: { "aria-hidden": "true" },
+        }),
+        document.createTextNode(ativo.estado),
+      ],
+    });
+
+    const metricas = [
+      {
+        rotulo: "OEE",
+        valor: `${FORMATADOR_DECIMAL.format(ativo.oee)}%`,
+        destaque: classeMediaOee,
+      },
+      {
+        rotulo: "Temp.",
+        valor: formatarValorSensor(
+          ativo.telemetria.temperatura.valor,
+          ativo.telemetria.temperatura.unidade,
+        ),
+      },
+      {
+        rotulo: "Corrente",
+        valor: formatarValorSensor(
+          ativo.telemetria.corrente.valor,
+          ativo.telemetria.corrente.unidade,
+        ),
+      },
+      {
+        rotulo: "Vibração",
+        valor: formatarValorSensor(
+          ativo.telemetria.vibracao.valor,
+          ativo.telemetria.vibracao.unidade,
+        ),
+      },
+    ];
+
+    const gradeMetricas = criarElemento("dl", {
+      classe: "cartao-ativo__metricas",
+      filhos: metricas.map((m) =>
+        criarElemento("div", {
+          classe: "metrica-mini",
+          filhos: [
+            criarElemento("dt", { texto: m.rotulo }),
+            criarElemento("dd", {
+              classe: m.destaque ? `texto-${m.destaque}` : "",
+              texto: m.valor,
+            }),
+          ],
+        }),
+      ),
+    });
+
+    const btnInspecionar = criarElemento("button", {
+      classe: "btn btn--secundario",
+      tipo: "button",
+      texto: "Inspecionar",
+      dataset: { acao: "inspecionar", ativoId: ativo.id },
+    });
+
+    const btnOs = criarElemento("button", {
+      classe:
+        ativo.estado === "Falha" ? "btn btn--perigo" : "btn btn--primario",
+      tipo: "button",
+      texto: ativo.estado === "Falha" ? "Abrir OS Urgente" : "Abrir OS",
+      dataset: { acao: "abrir-os", ativoId: ativo.id },
+    });
 
     return criarElemento("article", {
       classe: `cartao-ativo cartao-ativo--${slug}`,
@@ -1126,42 +1246,29 @@
         criarElemento("div", {
           classe: "cartao-ativo__topo",
           filhos: [
-            criarElemento("span", { classe: "codigo-ativo", texto: ativo.id }),
             criarElemento("span", {
-              classe: `badge-estado badge-estado--${slug}`,
-              texto: ativo.estado,
+              classe: "codigo-ativo",
+              texto: ativo.id,
             }),
+            badge,
           ],
         }),
-        criarElemento("h3", { texto: ativo.nome }),
+        criarElemento("h3", {
+          classe: "cartao-ativo__titulo",
+          texto: ativo.nome,
+        }),
         criarElemento("p", {
           classe: "cartao-ativo__setor",
-          texto: `Setor: ${ativo.setor}`,
+          texto: ativo.setor,
         }),
         criarElemento("p", {
           classe: "cartao-ativo__resumo",
           texto: ativo.diagnostico,
         }),
-        criarElemento("div", {
-          classe: "cartao-ativo__metricas",
-          filhos: metricas,
-        }),
+        gradeMetricas,
         criarElemento("div", {
           classe: "cartao-ativo__acoes",
-          filhos: [
-            criarElemento("button", {
-              classe: "btn btn--secundario btn--compacto",
-              tipo: "button",
-              texto: "Ver Detalhes",
-              dataset: { acaoAtivo: "detalhe", ativoId: ativo.id },
-            }),
-            criarElemento("button", {
-              classe: classeBtnOs,
-              tipo: "button",
-              texto: "Abrir OS",
-              dataset: { acaoAtivo: "os", ativoId: ativo.id },
-            }),
-          ],
+          filhos: [btnInspecionar, btnOs],
         }),
       ],
     });
@@ -1170,363 +1277,334 @@
   function renderizarGradeAtivos() {
     if (!dom.gradeAtivos) return;
     const filtrados = obterAtivosFiltrados();
-    const frag = document.createDocumentFragment();
-    filtrados.forEach((ativo) => frag.append(criarCartaoAtivo(ativo)));
-    dom.gradeAtivos.replaceChildren(frag);
+    const total = ATIVOS_PLANTA.length;
 
-    const vazio = filtrados.length === 0;
-    dom.gradeAtivos.hidden = vazio;
-    if (dom.estadoVazio) dom.estadoVazio.hidden = !vazio;
+    if (dom.anuncioResultados) {
+      dom.anuncioResultados.textContent =
+        filtrados.length === total
+          ? `Exibindo todos os ${total} equipamentos monitorados.`
+          : `Exibindo ${filtrados.length} de ${total} equipamentos monitorados.`;
+    }
 
-    definirTexto(
-      dom.anuncioResultados,
-      vazio
-        ? "Nenhum ativo encontrado para os filtros aplicados."
-        : `Exibindo ${filtrados.length} de ${ATIVOS_PLANTA.length} ativos monitorados.`,
-    );
+    if (filtrados.length === 0) {
+      dom.gradeAtivos.replaceChildren();
+      dom.gradeAtivos.hidden = true;
+      if (dom.estadoVazio) dom.estadoVazio.hidden = false;
+      return;
+    }
+
+    dom.gradeAtivos.hidden = false;
+    if (dom.estadoVazio) dom.estadoVazio.hidden = true;
+    dom.gradeAtivos.replaceChildren(...filtrados.map(criarCartaoAtivo));
   }
 
-  function redefinirFiltros() {
+  function limparFiltrosMonitoramento() {
     if (dom.filtroBusca) dom.filtroBusca.value = "";
     if (dom.filtroSetor) dom.filtroSetor.value = "";
     estado.filtroEstado = "todos";
-    atualizarGrupoChips(dom.chipsEstado, "estado", "todos");
+
+    dom.chipsEstado.forEach((chip) => {
+      const ativo = chip.dataset.estado === "todos";
+      chip.classList.toggle("esta-ativo", ativo);
+      chip.setAttribute("aria-pressed", String(ativo));
+    });
+
     renderizarGradeAtivos();
-    dom.filtroBusca?.focus();
   }
 
   /* =========================================================
-     7. TELA 2 — DETALHE DO ATIVO (GÊMEO DIGITAL E TELEMETRIA)
+     7. TELA 2: DETALHE DO ATIVO
      ========================================================= */
+  function classificarPercentualSensor(percentual) {
+    if (percentual >= 90) return "falha";
+    if (percentual >= 75) return "atencao";
+    return "ok";
+  }
+
   function renderizarDetalheAtivo(ativoId) {
     const ativo = ATIVOS_POR_ID.get(ativoId) || ATIVOS_PLANTA[0];
     if (!ativo) return;
 
     estado.ativoSelecionadoId = ativo.id;
     const slug = slugEstado(ativo.estado);
-    const corOee = classeOee(ativo.oee);
+    const classeMediaOee = classeOee(ativo.oee);
 
-    if (dom.seletorAtivoDetalhe) dom.seletorAtivoDetalhe.value = ativo.id;
-    definirTexto(dom.detalheCodigo, ativo.id);
-
+    if (dom.detalheCodigo) dom.detalheCodigo.textContent = ativo.id;
     if (dom.detalheBadge) {
-      dom.detalheBadge.textContent = ativo.estado;
       dom.detalheBadge.className = `badge-estado badge-estado--${slug}`;
+      dom.detalheBadge.replaceChildren(
+        criarElemento("span", {
+          classe: `ponto-estado ponto-estado--${slug}`,
+          atributos: { "aria-hidden": "true" },
+        }),
+        document.createTextNode(ativo.estado),
+      );
     }
 
-    definirTexto(dom.tituloDetalhe, ativo.nome);
-    definirTexto(
-      dom.detalheSubtitulo,
-      `Setor: ${ativo.setor} • OEE atual: ${ativo.oee.toFixed(1)}%`,
-    );
-
-    if (dom.btnDetalheAbrirOs) {
-      dom.btnDetalheAbrirOs.className =
-        ativo.estado === "Falha" ? "btn btn--perigo" : "btn btn--primario";
+    if (dom.tituloDetalhe) dom.tituloDetalhe.textContent = ativo.nome;
+    if (dom.detalheSubtitulo) {
+      dom.detalheSubtitulo.textContent = `${ativo.setor} • OEE atual: ${FORMATADOR_DECIMAL.format(ativo.oee)}%`;
+    }
+    if (dom.seletorAtivoDetalhe) {
+      dom.seletorAtivoDetalhe.value = ativo.id;
     }
 
     if (dom.detalheDiagnostico) {
-      dom.detalheDiagnostico.textContent = `Diagnóstico atual: ${ativo.diagnostico}`;
       dom.detalheDiagnostico.className = `alerta-diagnostico alerta-diagnostico--${slug}`;
+      dom.detalheDiagnostico.textContent = ativo.diagnostico;
     }
 
-    // Painel visual / Gêmeo digital
-    definirTexto(dom.visualAtivoCodigo, ativo.id);
+    if (dom.visualAtivoCodigo) dom.visualAtivoCodigo.textContent = ativo.id;
     if (dom.visualAtivoOee) {
-      dom.visualAtivoOee.textContent = `OEE ${ativo.oee.toFixed(1)}%`;
-      dom.visualAtivoOee.className = `pilula pilula--${corOee}`;
+      dom.visualAtivoOee.className = `pilula pilula--${classeMediaOee}`;
+      dom.visualAtivoOee.textContent = `OEE ${FORMATADOR_DECIMAL.format(ativo.oee)}%`;
     }
     if (dom.visualAtivoImagem) {
       dom.visualAtivoImagem.src = ativo.imagem || IMAGEM_PADRAO_ATIVO;
-      dom.visualAtivoImagem.alt = `Esquema técnico do ativo ${ativo.id} — ${ativo.nome}`;
+      dom.visualAtivoImagem.alt = `Esquema técnico do equipamento ${ativo.nome}`;
     }
-    definirTexto(
-      dom.visualAtivoLegenda,
-      `${ativo.nome} • ${ativo.setor} • Status: ${ativo.estado}`,
-    );
+    if (dom.visualAtivoLegenda) {
+      dom.visualAtivoLegenda.textContent = `${ativo.setor} • Telemetria IoT em tempo real`;
+    }
 
     if (dom.gradeTelemetria) {
-      const fragTelemetria = document.createDocumentFragment();
-      SENSORES_TELEMETRIA.forEach(({ chave, titulo }) => {
-        const leitura = ativo.telemetria?.[chave];
-        if (!leitura) return;
+      const cartoesSensores = SENSORES_TELEMETRIA.map((sensorDef) => {
+        const dados = ativo.telemetria?.[sensorDef.chave];
+        if (!dados) return null;
 
-        const percentual =
-          leitura.limite > 0
-            ? Math.max(
-                0,
-                Math.min(
-                  100,
-                  Math.round((leitura.valor / leitura.limite) * 100),
-                ),
-              )
-            : 0;
-        const cor =
-          percentual >= 95 ? "falha" : percentual >= 80 ? "atencao" : "ok";
-        const valorFormatado =
-          chave === "ciclos"
-            ? leitura.valor.toLocaleString("pt-BR")
-            : `${leitura.valor} ${leitura.unidade}`;
+        const percentualBruto =
+          dados.limite > 0 ? (dados.valor / dados.limite) * 100 : 0;
+        const percentual = Math.min(
+          100,
+          Math.max(0, Math.round(percentualBruto)),
+        );
+        const classe = classificarPercentualSensor(percentualBruto);
 
         const barra = criarElemento("div", {
-          classe: `trilha-progresso__preenchimento trilha-progresso__preenchimento--${cor}`,
+          classe: "barra-progresso",
+          atributos: {
+            role: "progressbar",
+            "aria-label": `${sensorDef.titulo}: ${percentual}% do limite`,
+            "aria-valuemin": "0",
+            "aria-valuemax": "100",
+            "aria-valuenow": String(percentual),
+          },
+          filhos: [
+            criarElemento("span", {
+              classe: `barra-progresso__preenchimento barra-progresso__preenchimento--${classe}`,
+              atributos: { style: `width: ${percentual}%` },
+            }),
+          ],
         });
-        barra.style.width = `${percentual}%`;
 
-        fragTelemetria.append(
-          criarElemento("article", {
-            classe: "cartao-sensor",
-            filhos: [
-              criarElemento("div", {
-                classe: "cartao-sensor__rotulo",
-                filhos: [
-                  criarElemento("span", { texto: titulo }),
-                  criarElemento("span", { texto: `${percentual}% lim.` }),
-                ],
-              }),
-              criarElemento("strong", {
-                classe: "cartao-sensor__valor",
-                texto: valorFormatado,
-              }),
-              criarElemento("div", {
-                classe: "trilha-progresso",
-                atributos: {
-                  role: "progressbar",
-                  "aria-label": `${titulo} de ${ativo.nome}`,
-                  "aria-valuemin": 0,
-                  "aria-valuemax": 100,
-                  "aria-valuenow": percentual,
-                },
-                filhos: [barra],
-              }),
-              criarElemento("p", {
-                classe: "cartao-sensor__faixa",
-                texto: leitura.faixa,
-              }),
-            ],
-          }),
-        );
-      });
-      dom.gradeTelemetria.replaceChildren(fragTelemetria);
+        return criarElemento("article", {
+          classe: `cartao-telemetria cartao-telemetria--${classe}`,
+          filhos: [
+            criarElemento("div", {
+              classe: "cartao-telemetria__topo",
+              filhos: [
+                criarElemento("h3", { texto: sensorDef.titulo }),
+                criarElemento("span", {
+                  classe: `pilula pilula--${classe}`,
+                  texto: `${percentual}%`,
+                }),
+              ],
+            }),
+            criarElemento("p", {
+              classe: "cartao-telemetria__valor",
+              texto: formatarValorSensor(dados.valor, dados.unidade),
+            }),
+            barra,
+            criarElemento("p", {
+              classe: "cartao-telemetria__faixa",
+              texto: dados.faixa,
+            }),
+          ],
+        });
+      }).filter(Boolean);
+
+      dom.gradeTelemetria.replaceChildren(...cartoesSensores);
     }
 
     if (dom.tabelaFichaTecnica) {
-      const fragFicha = document.createDocumentFragment();
-      Object.entries(ativo.fichaTecnica || {}).forEach(
-        ([parametro, especificacao]) => {
-          fragFicha.append(
-            criarElemento("tr", {
-              filhos: [
-                criarElemento("th", {
-                  texto: parametro,
-                  atributos: { scope: "row" },
-                }),
-                criarElemento("td", { texto: String(especificacao) }),
-              ],
-            }),
-          );
-        },
+      const linhas = Object.entries(ativo.fichaTecnica || {}).map(
+        ([parametro, valor]) =>
+          criarElemento("tr", {
+            filhos: [
+              criarElemento("th", {
+                texto: parametro,
+                atributos: { scope: "row" },
+              }),
+              criarElemento("td", { texto: String(valor) }),
+            ],
+          }),
       );
-      dom.tabelaFichaTecnica.replaceChildren(fragFicha);
+      dom.tabelaFichaTecnica.replaceChildren(...linhas);
     }
 
     if (dom.listaHistorico) {
-      const fragHistorico = document.createDocumentFragment();
-      (ativo.historico || []).forEach((evento) => {
-        const slugEv = slugEstado(evento.nivel);
-        fragHistorico.append(
-          criarElemento("li", {
-            classe: `evento-item evento-item--${slugEv}`,
-            filhos: [
-              criarElemento("div", {
-                classe: "evento-item__topo",
-                filhos: [
-                  criarElemento("span", { texto: evento.data }),
-                  criarElemento("strong", {
-                    texto: evento.nivel.toUpperCase(),
-                  }),
-                ],
-              }),
-              criarElemento("p", { texto: evento.descricao }),
-            ],
-          }),
-        );
+      const itens = (ativo.historico || []).map((evento) => {
+        const nivelSlug = slugEstado(evento.nivel);
+        return criarElemento("li", {
+          classe: `item-historico item-historico--${nivelSlug}`,
+          filhos: [
+            criarElemento("div", {
+              classe: "item-historico__topo",
+              filhos: [
+                criarElemento("span", {
+                  classe: `pilula pilula--${nivelSlug}`,
+                  texto: evento.nivel,
+                }),
+                criarElemento("time", {
+                  classe: "item-historico__data",
+                  texto: evento.data,
+                }),
+              ],
+            }),
+            criarElemento("p", {
+              classe: "item-historico__descricao",
+              texto: evento.descricao,
+            }),
+          ],
+        });
       });
-      dom.listaHistorico.replaceChildren(fragHistorico);
+
+      dom.listaHistorico.replaceChildren(...itens);
     }
   }
 
   /* =========================================================
-     8. TELA 3 — ORDEM DE SERVIÇO (VALIDAÇÃO E LOCALSTORAGE)
+     8. VALIDAÇÃO DE FORMULÁRIOS
      ========================================================= */
-  function definirErroCampo(inputEl, idErro, mensagem) {
-    if (!inputEl) return true;
-    const elErro = document.getElementById(idErro);
-    if (elErro) elErro.textContent = mensagem;
-    inputEl.setAttribute("aria-invalid", mensagem ? "true" : "false");
-    return !mensagem;
+  function definirErroCampo(campo, spanErro, mensagem) {
+    if (!campo || !spanErro) return;
+    const invalido = Boolean(mensagem);
+    spanErro.textContent = mensagem || "";
+    campo.setAttribute("aria-invalid", String(invalido));
+    campo.classList.toggle("campo-invalido", invalido);
   }
 
-  function limparErroCampo(inputEl, idErro) {
-    if (!inputEl) return;
-    const elErro = document.getElementById(idErro);
-    if (elErro) elErro.textContent = "";
-    inputEl.removeAttribute("aria-invalid");
+  function limparErroCampo(campo, spanErro) {
+    definirErroCampo(campo, spanErro, "");
   }
 
+  /* =========================================================
+     9. TELA 3: ORDEM DE SERVIÇO (OS) + RASCUNHO LOCAL
+     ========================================================= */
   function atualizarContadorDiagnostico() {
     if (!dom.osDiagnostico || !dom.contadorDiagnostico) return;
     const tamanho = sanitizarTexto(dom.osDiagnostico.value).length;
-    dom.contadorDiagnostico.textContent = `${tamanho} / 15 caracteres mínimos`;
-    dom.contadorDiagnostico.classList.toggle(
-      "contador-caracteres--valido",
-      tamanho >= 15,
-    );
+    if (tamanho >= MIN_DIAGNOSTICO) {
+      dom.contadorDiagnostico.textContent = `${tamanho} caracteres (mínimo atingido)`;
+      dom.contadorDiagnostico.classList.add("esta-valido");
+    } else {
+      dom.contadorDiagnostico.textContent = `${tamanho} / ${MIN_DIAGNOSTICO} caracteres mínimos`;
+      dom.contadorDiagnostico.classList.remove("esta-valido");
+    }
   }
 
   function validarCampoOs(nomeCampo) {
     switch (nomeCampo) {
-      case "equipamento":
-        return definirErroCampo(
-          dom.osEquipamento,
-          "erro-os-equipamento",
-          dom.osEquipamento?.value && ATIVOS_POR_ID.has(dom.osEquipamento.value)
-            ? ""
-            : "Selecione o equipamento afetado.",
-        );
-      case "prioridade":
-        return definirErroCampo(
-          dom.osPrioridade,
-          "erro-os-prioridade",
-          PRIORIDADES_VALIDAS.has(dom.osPrioridade?.value)
-            ? ""
-            : "Informe a prioridade da intervenção.",
-        );
+      case "equipamento": {
+        const valor = dom.osEquipamento?.value || "";
+        const msg = ATIVOS_POR_ID.has(valor)
+          ? ""
+          : "Selecione um equipamento válido da planta.";
+        definirErroCampo(dom.osEquipamento, dom.erroOsEquipamento, msg);
+        return !msg;
+      }
+      case "prioridade": {
+        const valor = dom.osPrioridade?.value || "";
+        const msg = PRIORIDADES_VALIDAS.has(valor)
+          ? ""
+          : "Selecione a prioridade do atendimento.";
+        definirErroCampo(dom.osPrioridade, dom.erroOsPrioridade, msg);
+        return !msg;
+      }
       case "nome": {
         const valor = sanitizarTexto(dom.osNome?.value);
-        return definirErroCampo(
-          dom.osNome,
-          "erro-os-nome",
-          valor.length >= 3 ? "" : "Informe o nome completo do solicitante.",
-        );
+        const msg =
+          valor.length >= 3
+            ? ""
+            : "Informe o nome completo do solicitante (mínimo 3 caracteres).";
+        definirErroCampo(dom.osNome, dom.erroOsNome, msg);
+        return !msg;
       }
       case "email": {
         const valor = sanitizarTexto(dom.osEmail?.value);
-        return definirErroCampo(
-          dom.osEmail,
-          "erro-os-email",
-          REGEX_EMAIL.test(valor)
-            ? ""
-            : "Digite um e-mail válido (ex: nome@empresa.com).",
-        );
+        const msg = REGEX_EMAIL.test(valor)
+          ? ""
+          : "Informe um e-mail corporativo válido.";
+        definirErroCampo(dom.osEmail, dom.erroOsEmail, msg);
+        return !msg;
       }
       case "telefone": {
         const digitos = String(dom.osTelefone?.value ?? "").replace(/\D/g, "");
-        return definirErroCampo(
-          dom.osTelefone,
-          "erro-os-telefone",
-          digitos.length === 10 || digitos.length === 11
+        const msg =
+          digitos.length >= 10
             ? ""
-            : "Informe um telefone com DDD (10 ou 11 dígitos).",
-        );
+            : "Informe um telefone ou WhatsApp válido com DDD (mínimo 10 dígitos).";
+        definirErroCampo(dom.osTelefone, dom.erroOsTelefone, msg);
+        return !msg;
       }
       case "diagnostico": {
         const valor = sanitizarTexto(dom.osDiagnostico?.value);
-        return definirErroCampo(
-          dom.osDiagnostico,
-          "erro-os-diagnostico",
-          valor.length >= 15
+        const msg =
+          valor.length >= MIN_DIAGNOSTICO
             ? ""
-            : "O diagnóstico técnico deve ter no mínimo 15 caracteres.",
-        );
+            : `Descreva os sintomas com pelo menos ${MIN_DIAGNOSTICO} caracteres.`;
+        definirErroCampo(dom.osDiagnostico, dom.erroOsDiagnostico, msg);
+        return !msg;
       }
       default:
         return true;
     }
   }
 
-  function validarFormularioOs() {
-    return [
-      "equipamento",
-      "prioridade",
-      "nome",
-      "email",
-      "telefone",
-      "diagnostico",
-    ]
-      .map(validarCampoOs)
-      .every(Boolean);
-  }
-
-  function gerarProximoProtocoloOs() {
-    const anoAtual = new Date().getFullYear();
-    const prefixo = `OS-${anoAtual}-`;
-    let maiorSequencia = 0;
-
-    estado.ordensServico.forEach((os) => {
-      if (
-        typeof os?.protocolo === "string" &&
-        os.protocolo.startsWith(prefixo)
-      ) {
-        const numero = Number.parseInt(os.protocolo.slice(prefixo.length), 10);
-        if (Number.isFinite(numero) && numero > maiorSequencia) {
-          maiorSequencia = numero;
-        }
-      }
-    });
-
-    return `${prefixo}${String(maiorSequencia + 1).padStart(3, "0")}`;
-  }
-
-  function salvarRascunhoOs() {
-    const rascunho = {
-      equipamento: ATIVOS_POR_ID.has(dom.osEquipamento?.value)
-        ? dom.osEquipamento.value
-        : "",
-      prioridade: PRIORIDADES_VALIDAS.has(dom.osPrioridade?.value)
-        ? dom.osPrioridade.value
-        : "",
+  function lerDadosFormularioOs() {
+    return {
+      equipamento: dom.osEquipamento?.value || "",
+      prioridade: dom.osPrioridade?.value || "",
       nome: sanitizarTexto(dom.osNome?.value),
       email: sanitizarTexto(dom.osEmail?.value),
       telefone: formatarTelefoneBr(dom.osTelefone?.value),
       diagnostico: sanitizarTexto(dom.osDiagnostico?.value),
     };
-
-    const temConteudo = Object.values(rascunho).some((v) => v.length > 0);
-    if (!temConteudo) {
-      exibirToast("Preencha ao menos um campo antes de salvar o rascunho.");
-      return;
-    }
-
-    if (Storage.salvar(CHAVES_STORAGE.rascunhoOs, rascunho)) {
-      if (dom.avisoRascunho) dom.avisoRascunho.hidden = false;
-      exibirToast("Rascunho da Ordem de Serviço salvo no navegador.");
-    } else {
-      exibirToast("Não foi possível gravar o rascunho no navegador.");
-    }
   }
 
-  function restaurarRascunhoOs() {
+  function rascunhoTemConteudo(rascunho) {
+    if (!rascunho || typeof rascunho !== "object") return false;
+    return Object.values(rascunho).some(
+      (valor) => sanitizarTexto(valor).length > 0,
+    );
+  }
+
+  function salvarRascunhoAutomatico() {
+    const dados = lerDadosFormularioOs();
+    if (!rascunhoTemConteudo(dados)) {
+      Storage.remover(CHAVES_STORAGE.rascunhoOs);
+      if (dom.avisoRascunho) dom.avisoRascunho.hidden = true;
+      return false;
+    }
+    return Storage.salvar(CHAVES_STORAGE.rascunhoOs, dados);
+  }
+
+  function recuperarRascunhoOs() {
     const rascunho = Storage.ler(
       CHAVES_STORAGE.rascunhoOs,
       null,
-      (v) => v !== null && typeof v === "object" && !Array.isArray(v),
+      (v) => v && typeof v === "object",
     );
-
-    if (!rascunho) {
+    if (!rascunhoTemConteudo(rascunho)) {
       if (dom.avisoRascunho) dom.avisoRascunho.hidden = true;
       return;
     }
 
-    if (dom.osEquipamento) {
-      dom.osEquipamento.value = ATIVOS_POR_ID.has(rascunho.equipamento)
-        ? rascunho.equipamento
-        : "";
+    if (dom.osEquipamento && ATIVOS_POR_ID.has(rascunho.equipamento)) {
+      dom.osEquipamento.value = rascunho.equipamento;
     }
-    if (dom.osPrioridade) {
-      dom.osPrioridade.value = PRIORIDADES_VALIDAS.has(rascunho.prioridade)
-        ? rascunho.prioridade
-        : "";
+    if (dom.osPrioridade && PRIORIDADES_VALIDAS.has(rascunho.prioridade)) {
+      dom.osPrioridade.value = rascunho.prioridade;
     }
     if (dom.osNome) dom.osNome.value = sanitizarTexto(rascunho.nome);
     if (dom.osEmail) dom.osEmail.value = sanitizarTexto(rascunho.email);
@@ -1543,15 +1621,14 @@
 
   function limparFormularioOs(removerRascunho = false) {
     dom.formOs?.reset();
-
     [
-      [dom.osEquipamento, "erro-os-equipamento"],
-      [dom.osPrioridade, "erro-os-prioridade"],
-      [dom.osNome, "erro-os-nome"],
-      [dom.osEmail, "erro-os-email"],
-      [dom.osTelefone, "erro-os-telefone"],
-      [dom.osDiagnostico, "erro-os-diagnostico"],
-    ].forEach(([el, idErro]) => limparErroCampo(el, idErro));
+      [dom.osEquipamento, dom.erroOsEquipamento],
+      [dom.osPrioridade, dom.erroOsPrioridade],
+      [dom.osNome, dom.erroOsNome],
+      [dom.osEmail, dom.erroOsEmail],
+      [dom.osTelefone, dom.erroOsTelefone],
+      [dom.osDiagnostico, dom.erroOsDiagnostico],
+    ].forEach(([campo, erro]) => limparErroCampo(campo, erro));
 
     atualizarContadorDiagnostico();
 
@@ -1561,280 +1638,318 @@
     }
   }
 
+  function gerarProximoProtocoloOs() {
+    const ano = new Date().getFullYear();
+    const maiorNumero = estado.ordensServico.reduce((max, item) => {
+      const match = String(item.protocolo).match(/(\d+)$/);
+      const num = match ? Number.parseInt(match[1], 10) : 0;
+      return Number.isNaN(num) ? max : Math.max(max, num);
+    }, 0);
+
+    return `OS-${ano}-${String(maiorNumero + 1).padStart(3, "0")}`;
+  }
+
   function renderizarListaOs() {
-    definirTexto(dom.navOs, String(estado.ordensServico.length));
-    definirTexto(dom.resumoQtdOs, `${estado.ordensServico.length} registro(s)`);
+    const qtd = estado.ordensServico.length;
+    if (dom.navOs) dom.navOs.textContent = String(qtd);
+    if (dom.resumoQtdOs) {
+      dom.resumoQtdOs.textContent =
+        qtd === 1 ? "1 registro" : `${qtd} registros`;
+    }
     if (!dom.listaOs) return;
 
-    if (estado.ordensServico.length === 0) {
+    if (qtd === 0) {
       dom.listaOs.replaceChildren(
         criarElemento("p", {
-          classe: "subtitulo-tela",
-          texto: "Nenhuma Ordem de Serviço emitida até o momento.",
+          classe: "estado-lista-vazia",
+          texto: "Nenhuma Ordem de Serviço registrada até o momento.",
         }),
       );
       return;
     }
 
-    const frag = document.createDocumentFragment();
-    estado.ordensServico.forEach((os) => {
-      const classePrioridade =
-        os.prioridade === "Crítica"
-          ? "falha"
-          : os.prioridade === "Alta" || os.prioridade === "Média"
-            ? "atencao"
-            : "ok";
-
-      frag.append(
-        criarElemento("article", {
-          classe: "cartao-os",
-          filhos: [
-            criarElemento("div", {
-              classe: "cartao-os__topo",
-              filhos: [
-                criarElemento("span", {
-                  classe: "codigo-ativo",
-                  texto: `${os.protocolo} • ${os.equipamentoId}`,
-                }),
-                criarElemento("span", {
-                  classe: `pilula pilula--${classePrioridade}`,
-                  texto: `Prioridade: ${os.prioridade}`,
-                }),
-              ],
-            }),
-            criarElemento("h3", { texto: os.equipamentoNome }),
-            criarElemento("p", { texto: os.diagnostico }),
-            criarElemento("div", {
-              classe: "cartao-os__meta",
-              filhos: [
-                criarElemento("span", { texto: `Solicitante: ${os.nome}` }),
-                criarElemento("span", { texto: `Contato: ${os.telefone}` }),
-                criarElemento("span", { texto: `E-mail: ${os.email}` }),
-                criarElemento("span", { texto: `Emitida em: ${os.criadaEm}` }),
-              ],
-            }),
-          ],
-        }),
-      );
+    const cartoes = estado.ordensServico.map((os) => {
+      const classePrio = classePrioridade(os.prioridade);
+      return criarElemento("article", {
+        classe: `cartao-os cartao-os--${classePrio}`,
+        filhos: [
+          criarElemento("div", {
+            classe: "cartao-os__topo",
+            filhos: [
+              criarElemento("span", {
+                classe: "codigo-ativo",
+                texto: os.protocolo,
+              }),
+              criarElemento("span", {
+                classe: `pilula pilula--${classePrio}`,
+                texto: os.prioridade,
+              }),
+            ],
+          }),
+          criarElemento("h3", {
+            classe: "cartao-os__equipamento",
+            texto: `${os.equipamentoId} — ${os.equipamentoNome}`,
+          }),
+          criarElemento("p", {
+            classe: "cartao-os__diagnostico",
+            texto: os.diagnostico,
+          }),
+          criarElemento("div", {
+            classe: "cartao-os__rodape",
+            filhos: [
+              criarElemento("span", {
+                texto: `${os.nome} • ${os.telefone} • ${os.email}`,
+              }),
+              criarElemento("time", { texto: os.criadaEm }),
+            ],
+          }),
+        ],
+      });
     });
 
-    dom.listaOs.replaceChildren(frag);
+    dom.listaOs.replaceChildren(...cartoes);
   }
 
   function tratarEnvioOs(evento) {
     evento.preventDefault();
 
-    if (!validarFormularioOs()) {
-      dom.formOs?.querySelector('[aria-invalid="true"]')?.focus();
-      exibirToast("Corrija os campos destacados antes de emitir a OS.");
+    const campos = [
+      ["equipamento", dom.osEquipamento],
+      ["prioridade", dom.osPrioridade],
+      ["nome", dom.osNome],
+      ["email", dom.osEmail],
+      ["telefone", dom.osTelefone],
+      ["diagnostico", dom.osDiagnostico],
+    ];
+
+    let primeiroInvalido = null;
+    campos.forEach(([chave, elemento]) => {
+      const valido = validarCampoOs(chave);
+      if (!valido && !primeiroInvalido) {
+        primeiroInvalido = elemento;
+      }
+    });
+
+    if (primeiroInvalido) {
+      primeiroInvalido.focus();
+      exibirToast("Revise os campos destacados antes de emitir a OS.");
       return;
     }
 
-    const ativo = ATIVOS_POR_ID.get(dom.osEquipamento.value);
-    const novaOs = {
+    const dados = lerDadosFormularioOs();
+    const ativo = ATIVOS_POR_ID.get(dados.equipamento);
+    const novaOs = sanitizarItemOs({
       protocolo: gerarProximoProtocoloOs(),
-      equipamentoId: ativo ? ativo.id : sanitizarTexto(dom.osEquipamento.value),
-      equipamentoNome: ativo ? ativo.nome : "Equipamento Industrial",
-      prioridade: sanitizarTexto(dom.osPrioridade.value),
-      nome: sanitizarTexto(dom.osNome.value),
-      email: sanitizarTexto(dom.osEmail.value),
-      telefone: formatarTelefoneBr(dom.osTelefone.value),
-      diagnostico: sanitizarTexto(dom.osDiagnostico.value),
+      equipamentoId: ativo.id,
+      equipamentoNome: ativo.nome,
+      prioridade: dados.prioridade,
+      nome: dados.nome,
+      email: dados.email,
+      telefone: dados.telefone,
+      diagnostico: dados.diagnostico,
       criadaEm: formatarDataHoraAtual(),
-    };
+    });
+
+    if (!novaOs) return;
 
     estado.ordensServico.unshift(novaOs);
     Storage.salvar(CHAVES_STORAGE.listaOs, estado.ordensServico);
+
+    ativo.historico.unshift({
+      data: novaOs.criadaEm,
+      nivel: novaOs.prioridade === "Crítica" ? "Falha" : "Atenção",
+      descricao: `OS ${novaOs.protocolo} (${novaOs.prioridade}) aberta por ${novaOs.nome}: ${novaOs.diagnostico}`,
+    });
+
     limparFormularioOs(true);
     renderizarListaOs();
     exibirToast(`Ordem de Serviço ${novaOs.protocolo} emitida com sucesso.`);
   }
 
   /* =========================================================
-     9. TELA 4 — COMUNICADOS E DECISÕES OPERACIONAIS
+     10. TELA 4: COMUNICADOS & DECISÕES
      ========================================================= */
-  function validarCampoComunicado(campo) {
-    switch (campo) {
-      case "titulo":
-        return definirErroCampo(
-          dom.comTitulo,
-          "erro-com-titulo",
-          sanitizarTexto(dom.comTitulo?.value).length >= 5
+  function validarCampoComunicado(nomeCampo) {
+    switch (nomeCampo) {
+      case "titulo": {
+        const valor = sanitizarTexto(dom.comTitulo?.value);
+        const msg =
+          valor.length >= 5
             ? ""
-            : "Informe um título com pelo menos 5 caracteres.",
-        );
-      case "categoria":
-        return definirErroCampo(
-          dom.comCategoria,
-          "erro-com-categoria",
-          CATEGORIAS_VALIDAS.has(dom.comCategoria?.value)
+            : "Informe um título claro (mínimo 5 caracteres).";
+        definirErroCampo(dom.comTitulo, dom.erroComTitulo, msg);
+        return !msg;
+      }
+      case "categoria": {
+        const valor = dom.comCategoria?.value || "";
+        const msg = CATEGORIAS_VALIDAS.has(valor)
+          ? ""
+          : "Selecione a categoria do comunicado.";
+        definirErroCampo(dom.comCategoria, dom.erroComCategoria, msg);
+        return !msg;
+      }
+      case "autor": {
+        const valor = sanitizarTexto(dom.comAutor?.value);
+        const msg =
+          valor.length >= 3
             ? ""
-            : "Selecione a categoria do comunicado.",
-        );
-      case "autor":
-        return definirErroCampo(
-          dom.comAutor,
-          "erro-com-autor",
-          sanitizarTexto(dom.comAutor?.value).length >= 3
+            : "Informe o responsável ou setor (mínimo 3 caracteres).";
+        definirErroCampo(dom.comAutor, dom.erroComAutor, msg);
+        return !msg;
+      }
+      case "mensagem": {
+        const valor = sanitizarTexto(dom.comMensagem?.value);
+        const msg =
+          valor.length >= 10
             ? ""
-            : "Informe o responsável pela publicação.",
-        );
-      case "mensagem":
-        return definirErroCampo(
-          dom.comMensagem,
-          "erro-com-mensagem",
-          sanitizarTexto(dom.comMensagem?.value).length >= 10
-            ? ""
-            : "Escreva uma diretriz com pelo menos 10 caracteres.",
-        );
+            : "Detalhe a diretriz com pelo menos 10 caracteres.";
+        definirErroCampo(dom.comMensagem, dom.erroComMensagem, msg);
+        return !msg;
+      }
       default:
         return true;
     }
   }
 
-  function validarFormularioComunicado() {
-    return ["titulo", "categoria", "autor", "mensagem"]
-      .map(validarCampoComunicado)
-      .every(Boolean);
+  function atualizarFiltroCategoria(categoria) {
+    estado.filtroCategoria = categoria;
+    dom.chipsCategoria.forEach((chip) => {
+      const ativo = chip.dataset.categoria === categoria;
+      chip.classList.toggle("esta-ativo", ativo);
+      chip.setAttribute("aria-pressed", String(ativo));
+    });
+    renderizarMuralComunicados();
   }
 
-  function limparFormularioComunicado() {
-    dom.formComunicado?.reset();
-    [
-      [dom.comTitulo, "erro-com-titulo"],
-      [dom.comCategoria, "erro-com-categoria"],
-      [dom.comAutor, "erro-com-autor"],
-      [dom.comMensagem, "erro-com-mensagem"],
-    ].forEach(([el, idErro]) => limparErroCampo(el, idErro));
-  }
-
-  function renderizarComunicados() {
-    definirTexto(dom.navComunicados, String(estado.comunicados.length));
+  function renderizarMuralComunicados() {
+    if (dom.navComunicados) {
+      dom.navComunicados.textContent = String(estado.comunicados.length);
+    }
     if (!dom.muralComunicados) return;
 
-    const filtrados = estado.comunicados.filter(
-      (item) =>
-        estado.filtroCategoria === "todas" ||
-        item.categoria === estado.filtroCategoria,
-    );
+    const filtrados =
+      estado.filtroCategoria === "todas"
+        ? estado.comunicados
+        : estado.comunicados.filter(
+            (item) => item.categoria === estado.filtroCategoria,
+          );
 
     if (filtrados.length === 0) {
       dom.muralComunicados.replaceChildren(
         criarElemento("p", {
-          classe: "subtitulo-tela",
-          texto: "Nenhum comunicado publicado nesta categoria.",
+          classe: "estado-lista-vazia",
+          texto: "Nenhum comunicado encontrado para a categoria selecionada.",
         }),
       );
       return;
     }
 
-    const frag = document.createDocumentFragment();
-    filtrados.forEach((com) => {
-      const classeCategoria =
-        com.categoria === "Segurança NR-12"
-          ? "falha"
-          : com.categoria === "Passagem de Turno"
-            ? "atencao"
-            : "info";
-
-      frag.append(
-        criarElemento("article", {
-          classe: "cartao-comunicado",
-          filhos: [
-            criarElemento("div", {
-              classe: "cartao-comunicado__topo",
-              filhos: [
-                criarElemento("span", {
-                  classe: `pilula pilula--${classeCategoria}`,
-                  texto: com.categoria,
-                }),
-                criarElemento("span", {
-                  classe: "codigo-ativo",
-                  texto: com.data,
-                }),
-              ],
-            }),
-            criarElemento("h3", { texto: com.titulo }),
-            criarElemento("p", { texto: com.mensagem }),
-            criarElemento("div", {
-              classe: "cartao-comunicado__meta",
-              filhos: [
-                criarElemento("span", { texto: `Responsável: ${com.autor}` }),
-              ],
-            }),
-          ],
-        }),
-      );
+    const cartoes = filtrados.map((item) => {
+      const classeCat = classeCategoria(item.categoria);
+      return criarElemento("article", {
+        classe: "cartao-comunicado",
+        filhos: [
+          criarElemento("div", {
+            classe: "cartao-comunicado__topo",
+            filhos: [
+              criarElemento("span", {
+                classe: `pilula pilula--${classeCat}`,
+                texto: item.categoria,
+              }),
+              criarElemento("time", { texto: item.data }),
+            ],
+          }),
+          criarElemento("h3", {
+            classe: "cartao-comunicado__titulo",
+            texto: item.titulo,
+          }),
+          criarElemento("p", {
+            classe: "cartao-comunicado__mensagem",
+            texto: item.mensagem,
+          }),
+          criarElemento("p", {
+            classe: "cartao-comunicado__rodape",
+            texto: `Responsável: ${item.autor}`,
+          }),
+        ],
+      });
     });
 
-    dom.muralComunicados.replaceChildren(frag);
+    dom.muralComunicados.replaceChildren(...cartoes);
   }
 
   function tratarEnvioComunicado(evento) {
     evento.preventDefault();
 
-    if (!validarFormularioComunicado()) {
-      dom.formComunicado?.querySelector('[aria-invalid="true"]')?.focus();
-      exibirToast("Verifique os campos obrigatórios antes de publicar.");
+    const campos = [
+      ["titulo", dom.comTitulo],
+      ["categoria", dom.comCategoria],
+      ["autor", dom.comAutor],
+      ["mensagem", dom.comMensagem],
+    ];
+
+    let primeiroInvalido = null;
+    campos.forEach(([chave, elemento]) => {
+      const valido = validarCampoComunicado(chave);
+      if (!valido && !primeiroInvalido) {
+        primeiroInvalido = elemento;
+      }
+    });
+
+    if (primeiroInvalido) {
+      primeiroInvalido.focus();
+      exibirToast("Preencha todos os campos obrigatórios do comunicado.");
       return;
     }
 
-    const novoComunicado = {
+    const novoComunicado = sanitizarItemComunicado({
       id: `COM-${Date.now()}`,
-      titulo: sanitizarTexto(dom.comTitulo.value),
-      categoria: sanitizarTexto(dom.comCategoria.value),
-      autor: sanitizarTexto(dom.comAutor.value),
-      mensagem: sanitizarTexto(dom.comMensagem.value),
+      titulo: dom.comTitulo.value,
+      categoria: dom.comCategoria.value,
+      autor: dom.comAutor.value,
+      mensagem: dom.comMensagem.value,
       data: formatarDataHoraAtual(),
-    };
+    });
+
+    if (!novoComunicado) return;
 
     estado.comunicados.unshift(novoComunicado);
     Storage.salvar(CHAVES_STORAGE.comunicados, estado.comunicados);
 
-    // Garante visibilidade imediata do novo comunicado se outro filtro estiver ativo
+    dom.formComunicado?.reset();
+    [
+      [dom.comTitulo, dom.erroComTitulo],
+      [dom.comCategoria, dom.erroComCategoria],
+      [dom.comAutor, dom.erroComAutor],
+      [dom.comMensagem, dom.erroComMensagem],
+    ].forEach(([campo, erro]) => limparErroCampo(campo, erro));
+
     if (
       estado.filtroCategoria !== "todas" &&
       estado.filtroCategoria !== novoComunicado.categoria
     ) {
-      estado.filtroCategoria = "todas";
-      atualizarGrupoChips(dom.chipsCategoria, "categoria", "todas");
+      atualizarFiltroCategoria("todas");
+    } else {
+      renderizarMuralComunicados();
     }
 
-    limparFormularioComunicado();
-    renderizarComunicados();
     exibirToast("Comunicado publicado no mural operacional.");
   }
 
   /* =========================================================
-     10. RELÓGIO, EVENTOS E INICIALIZAÇÃO
+     11. REGISTRO DE EVENTOS
      ========================================================= */
-  function agendarRelogio() {
-    const hora = formatarHoraAtual();
-    if (dom.relogio) {
-      dom.relogio.textContent = hora;
-      dom.relogio.setAttribute("datetime", hora);
-    }
-
-    window.clearTimeout(estado.relogioTimerId);
-    const agora = new Date();
-    const msAteProximoMinuto =
-      (60 - agora.getSeconds()) * 1000 - agora.getMilliseconds() + 50;
-
-    estado.relogioTimerId = window.setTimeout(
-      agendarRelogio,
-      Math.max(1000, msAteProximoMinuto),
-    );
-  }
-
   function registrarEventos() {
     dom.botoesNav.forEach((btn) => {
-      btn.addEventListener("click", () => navegarPara(btn.dataset.tela));
+      btn.addEventListener("click", () => {
+        navegarParaTela(btn.dataset.tela, { moverFoco: true });
+      });
     });
 
-    dom.linksTela.forEach((el) => {
-      el.addEventListener("click", (evento) => {
+    dom.linksTela.forEach((link) => {
+      link.addEventListener("click", (evento) => {
         evento.preventDefault();
-        navegarPara(el.dataset.irTela);
+        navegarParaTela(link.dataset.irTela, { moverFoco: true });
       });
     });
 
@@ -1843,160 +1958,166 @@
       aplicarPerfil("engenheiro"),
     );
 
-    dom.btnAlternarTema?.addEventListener("click", () => {
-      aplicarTema(estado.temaAtual === "dark" ? "claro" : "dark");
-    });
-
-    // Tela 1 — Filtros e atalhos críticos
-    dom.filtroBusca?.addEventListener("input", renderizarGradeAtivos);
-    dom.filtroSetor?.addEventListener("change", renderizarGradeAtivos);
-    dom.btnLimparFiltros?.addEventListener("click", redefinirFiltros);
-    dom.btnRedefinirVazio?.addEventListener("click", redefinirFiltros);
-
-    dom.chipsEstado.forEach((chip) => {
-      chip.addEventListener("click", () => {
-        estado.filtroEstado = chip.dataset.estado || "todos";
-        atualizarGrupoChips(dom.chipsEstado, "estado", estado.filtroEstado);
-        renderizarGradeAtivos();
-      });
-    });
-
     dom.btnInspecionarCritico?.addEventListener("click", () => {
       if (estado.ativoCriticoAtualId) {
-        navegarPara("detalhe", { ativoId: estado.ativoCriticoAtualId });
+        abrirDetalheAtivo(estado.ativoCriticoAtualId);
       }
     });
 
     dom.btnOsCritico?.addEventListener("click", () => {
       if (estado.ativoCriticoAtualId) {
-        navegarPara("ordem-servico", {
-          ativoId: estado.ativoCriticoAtualId,
-          prioridade: "Crítica",
-        });
+        abrirOsParaAtivo(estado.ativoCriticoAtualId);
       }
     });
 
-    dom.gradeAtivos?.addEventListener("click", (evento) => {
-      const btn = evento.target.closest("button[data-acao-ativo]");
-      if (!btn) return;
+    dom.filtroBusca?.addEventListener("input", renderizarGradeAtivos);
+    dom.filtroSetor?.addEventListener("change", renderizarGradeAtivos);
+    dom.btnLimparFiltros?.addEventListener("click", limparFiltrosMonitoramento);
+    dom.btnRedefinirVazio?.addEventListener(
+      "click",
+      limparFiltrosMonitoramento,
+    );
 
-      const ativo = ATIVOS_POR_ID.get(btn.dataset.ativoId);
-      if (!ativo) return;
-
-      if (btn.dataset.acaoAtivo === "detalhe") {
-        navegarPara("detalhe", { ativoId: ativo.id });
-      } else if (btn.dataset.acaoAtivo === "os") {
-        navegarPara("ordem-servico", {
-          ativoId: ativo.id,
-          prioridade: obterPrioridadeSugerida(ativo.estado),
+    dom.chipsEstado.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        estado.filtroEstado = chip.dataset.estado || "todos";
+        dom.chipsEstado.forEach((item) => {
+          const ativo = item === chip;
+          item.classList.toggle("esta-ativo", ativo);
+          item.setAttribute("aria-pressed", String(ativo));
         });
-      }
-    });
-
-    // Tela 2 — Detalhe do Ativo
-    dom.seletorAtivoDetalhe?.addEventListener("change", () => {
-      renderizarDetalheAtivo(dom.seletorAtivoDetalhe.value);
-    });
-
-    dom.btnDetalheAbrirOs?.addEventListener("click", () => {
-      const ativo = ATIVOS_POR_ID.get(estado.ativoSelecionadoId);
-      navegarPara("ordem-servico", {
-        ativoId: estado.ativoSelecionadoId,
-        prioridade: obterPrioridadeSugerida(ativo?.estado),
+        renderizarGradeAtivos();
       });
     });
 
-    // Tela 3 — Ordem de Serviço
-    dom.osEquipamento?.addEventListener("change", () => {
-      validarCampoOs("equipamento");
-      const ativo = ATIVOS_POR_ID.get(dom.osEquipamento.value);
-      if (ativo && dom.osPrioridade && !dom.osPrioridade.value) {
-        dom.osPrioridade.value = obterPrioridadeSugerida(ativo.estado);
-        validarCampoOs("prioridade");
-      }
-    });
-    dom.osPrioridade?.addEventListener("change", () =>
-      validarCampoOs("prioridade"),
-    );
-    dom.osNome?.addEventListener("input", () => validarCampoOs("nome"));
-    dom.osEmail?.addEventListener("input", () => validarCampoOs("email"));
-    dom.osTelefone?.addEventListener("input", () => {
-      dom.osTelefone.value = formatarTelefoneBr(dom.osTelefone.value);
-      validarCampoOs("telefone");
-    });
-    dom.osDiagnostico?.addEventListener("input", () => {
-      atualizarContadorDiagnostico();
-      validarCampoOs("diagnostico");
+    dom.gradeAtivos?.addEventListener("click", (evento) => {
+      const botao = evento.target.closest("button[data-acao]");
+      if (!botao) return;
+      const { acao, ativoId } = botao.dataset;
+      if (acao === "inspecionar") abrirDetalheAtivo(ativoId);
+      if (acao === "abrir-os") abrirOsParaAtivo(ativoId);
     });
 
-    dom.formOs?.addEventListener("submit", tratarEnvioOs);
-    dom.btnSalvarRascunho?.addEventListener("click", salvarRascunhoOs);
+    dom.seletorAtivoDetalhe?.addEventListener("change", (evento) => {
+      renderizarDetalheAtivo(evento.target.value);
+    });
+
+    dom.btnDetalheAbrirOs?.addEventListener("click", () => {
+      abrirOsParaAtivo(estado.ativoSelecionadoId);
+    });
+
+    // Formulário de Ordem de Serviço (validação em tempo real + rascunho)
+    dom.osEquipamento?.addEventListener("change", () => {
+      validarCampoOs("equipamento");
+      salvarRascunhoAutomatico();
+    });
+
+    dom.osPrioridade?.addEventListener("change", () => {
+      validarCampoOs("prioridade");
+      salvarRascunhoAutomatico();
+    });
+
+    dom.osNome?.addEventListener("input", () => {
+      if (dom.osNome.getAttribute("aria-invalid") === "true") {
+        validarCampoOs("nome");
+      }
+      salvarRascunhoAutomatico();
+    });
+    dom.osNome?.addEventListener("blur", () => validarCampoOs("nome"));
+
+    dom.osEmail?.addEventListener("input", () => {
+      if (dom.osEmail.getAttribute("aria-invalid") === "true") {
+        validarCampoOs("email");
+      }
+      salvarRascunhoAutomatico();
+    });
+    dom.osEmail?.addEventListener("blur", () => validarCampoOs("email"));
+
+    dom.osTelefone?.addEventListener("input", () => {
+      dom.osTelefone.value = formatarTelefoneBr(dom.osTelefone.value);
+      if (dom.osTelefone.getAttribute("aria-invalid") === "true") {
+        validarCampoOs("telefone");
+      }
+      salvarRascunhoAutomatico();
+    });
+    dom.osTelefone?.addEventListener("blur", () => validarCampoOs("telefone"));
+
+    dom.osDiagnostico?.addEventListener("input", () => {
+      atualizarContadorDiagnostico();
+      if (dom.osDiagnostico.getAttribute("aria-invalid") === "true") {
+        validarCampoOs("diagnostico");
+      }
+      salvarRascunhoAutomatico();
+    });
+    dom.osDiagnostico?.addEventListener("blur", () =>
+      validarCampoOs("diagnostico"),
+    );
+
+    dom.btnSalvarRascunho?.addEventListener("click", () => {
+      if (salvarRascunhoAutomatico()) {
+        if (dom.avisoRascunho) dom.avisoRascunho.hidden = false;
+        exibirToast("Rascunho da OS salvo no navegador.");
+      } else {
+        exibirToast("Preencha ao menos um campo para salvar o rascunho.");
+      }
+    });
+
     dom.btnLimparOs?.addEventListener("click", () => {
       limparFormularioOs(false);
       exibirToast("Campos do formulário limpos.");
     });
+
     dom.btnDescartarRascunho?.addEventListener("click", () => {
       limparFormularioOs(true);
-      exibirToast("Rascunho removido.");
+      exibirToast("Rascunho descartado do armazenamento local.");
     });
 
-    // Tela 4 — Comunicados
-    dom.comTitulo?.addEventListener("input", () =>
+    dom.formOs?.addEventListener("submit", tratarEnvioOs);
+
+    // Formulário de Comunicados
+    dom.comTitulo?.addEventListener("input", () => {
+      if (dom.comTitulo.getAttribute("aria-invalid") === "true") {
+        validarCampoComunicado("titulo");
+      }
+    });
+    dom.comTitulo?.addEventListener("blur", () =>
       validarCampoComunicado("titulo"),
     );
+
     dom.comCategoria?.addEventListener("change", () =>
       validarCampoComunicado("categoria"),
     );
-    dom.comAutor?.addEventListener("input", () =>
+
+    dom.comAutor?.addEventListener("input", () => {
+      if (dom.comAutor.getAttribute("aria-invalid") === "true") {
+        validarCampoComunicado("autor");
+      }
+    });
+    dom.comAutor?.addEventListener("blur", () =>
       validarCampoComunicado("autor"),
     );
-    dom.comMensagem?.addEventListener("input", () =>
+
+    dom.comMensagem?.addEventListener("input", () => {
+      if (dom.comMensagem.getAttribute("aria-invalid") === "true") {
+        validarCampoComunicado("mensagem");
+      }
+    });
+    dom.comMensagem?.addEventListener("blur", () =>
       validarCampoComunicado("mensagem"),
     );
+
     dom.formComunicado?.addEventListener("submit", tratarEnvioComunicado);
 
     dom.chipsCategoria.forEach((chip) => {
       chip.addEventListener("click", () => {
-        estado.filtroCategoria = chip.dataset.categoria || "todas";
-        atualizarGrupoChips(
-          dom.chipsCategoria,
-          "categoria",
-          estado.filtroCategoria,
-        );
-        renderizarComunicados();
+        atualizarFiltroCategoria(chip.dataset.categoria || "todas");
       });
-    });
-
-    // Atualiza relógio ao retornar à aba e sincroniza estado entre abas
-    document.addEventListener("visibilitychange", () => {
-      if (!document.hidden) agendarRelogio();
-    });
-
-    window.addEventListener("storage", (evento) => {
-      if (evento.key === CHAVES_STORAGE.perfil) {
-        aplicarPerfil(Storage.ler(CHAVES_STORAGE.perfil, "tecnico"), false);
-      } else if (evento.key === CHAVES_STORAGE.tema) {
-        aplicarTema(obterTemaInicial(), false);
-      } else if (evento.key === CHAVES_STORAGE.listaOs) {
-        estado.ordensServico = Storage.lerListaSanitizada(
-          CHAVES_STORAGE.listaOs,
-          OS_INICIAIS,
-          sanitizarItemOs,
-        );
-        renderizarListaOs();
-      } else if (evento.key === CHAVES_STORAGE.comunicados) {
-        estado.comunicados = Storage.lerListaSanitizada(
-          CHAVES_STORAGE.comunicados,
-          COMUNICADOS_INICIAIS,
-          sanitizarItemComunicado,
-        );
-        renderizarComunicados();
-      } else if (evento.key === CHAVES_STORAGE.rascunhoOs) {
-        restaurarRascunhoOs();
-      }
     });
   }
 
+  /* =========================================================
+     12. INICIALIZAÇÃO
+     ========================================================= */
   function inicializar() {
     dom = mapearDom();
 
@@ -2005,29 +2126,37 @@
       OS_INICIAIS,
       sanitizarItemOs,
     );
+
     estado.comunicados = Storage.lerListaSanitizada(
       CHAVES_STORAGE.comunicados,
       COMUNICADOS_INICIAIS,
       sanitizarItemComunicado,
     );
 
-    popularSeletoresEquipamentos();
-    atualizarIndicadoresMonitoramento();
+    popularSeletoresBase();
+    iniciarRelogio();
+
+    const perfilSalvo = Storage.ler(
+      CHAVES_STORAGE.perfil,
+      document.body.dataset.perfil || "tecnico",
+      (v) => v === "tecnico" || v === "engenheiro",
+    );
+    aplicarPerfil(perfilSalvo, false);
+
+    renderizarResumoPlanta();
     renderizarGradeAtivos();
     renderizarDetalheAtivo(estado.ativoSelecionadoId);
+    recuperarRascunhoOs();
     renderizarListaOs();
-    renderizarComunicados();
-    restaurarRascunhoOs();
-    atualizarContadorDiagnostico();
+    renderizarMuralComunicados();
 
-    aplicarPerfil(Storage.ler(CHAVES_STORAGE.perfil, "tecnico"), false);
-    aplicarTema(obterTemaInicial(), false);
-    agendarRelogio();
     registrarEventos();
+    navegarParaTela("monitoramento", { moverFoco: false });
+    atualizarIconesLucide();
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", inicializar, { once: true });
+    document.addEventListener("DOMContentLoaded", inicializar);
   } else {
     inicializar();
   }

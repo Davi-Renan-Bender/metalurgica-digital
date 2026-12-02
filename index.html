@@ -3,16 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0e141d" />
+    <meta name="theme-color" content="#f1f4f8" />
     <meta
       name="description"
       content="Interface Homem-Máquina (IHM) Web client-side para monitoramento preditivo, ordens de serviço e comunicados da Metalúrgica Digital."
     />
     <title>Monitoramento | Metalúrgica Digital IHM</title>
     <link rel="stylesheet" href="style.css" />
+    <script src="https://unpkg.com/lucide@latest" defer></script>
     <script src="script.js" defer></script>
   </head>
-  <body data-perfil="tecnico" data-tema="dark">
+  <body data-perfil="tecnico">
     <a class="atalho-conteudo" href="#conteudo-principal"
       >Pular para o conteúdo principal</a
     >
@@ -30,23 +31,7 @@
           aria-label="Metalúrgica Digital — voltar ao monitoramento"
         >
           <span class="marca__simbolo" aria-hidden="true">
-            <svg
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.9"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              focusable="false"
-            >
-              <rect x="4" y="7" width="16" height="12" rx="2"></rect>
-              <line x1="12" y1="3" x2="12" y2="7"></line>
-              <circle cx="9.5" cy="12.5" r="1.2"></circle>
-              <circle cx="14.5" cy="12.5" r="1.2"></circle>
-              <line x1="9" y1="16" x2="15" y2="16"></line>
-            </svg>
+            <i data-lucide="bot" class="icone-lucide icone-lucide--md"></i>
           </span>
           <span class="marca__texto">
             <span class="marca__linha">
@@ -95,17 +80,6 @@
               Engenheiro
             </button>
           </div>
-
-          <button
-            class="btn-tema"
-            id="btn-alternar-tema"
-            type="button"
-            aria-pressed="true"
-            title="Alternar tema claro e escuro"
-          >
-            <span id="icone-tema" aria-hidden="true">☀</span>
-            <span class="btn-tema__rotulo" id="rotulo-tema">Modo claro</span>
-          </button>
         </div>
       </div>
     </header>
@@ -116,9 +90,9 @@
         role="region"
         aria-label="Contexto do perfil ativo"
       >
-        <span class="faixa-perfil__icone" id="perfil-icone" aria-hidden="true"
-          >TC</span
-        >
+        <span class="faixa-perfil__icone" id="perfil-icone" aria-hidden="true">
+          <i data-lucide="wrench" class="icone-lucide icone-lucide--md"></i>
+        </span>
         <div class="faixa-perfil__texto">
           <p class="faixa-perfil__titulo" id="perfil-titulo">
             Perfil: Técnico de Manutenção (Tablet Chão de Fábrica)
@@ -163,7 +137,16 @@
           id="banner-critico"
           aria-labelledby="titulo-alerta-critico"
         >
-          <span class="banner-critico__sinal" aria-hidden="true">!</span>
+          <span
+            class="banner-critico__sinal"
+            id="banner-critico-sinal"
+            aria-hidden="true"
+          >
+            <i
+              data-lucide="triangle-alert"
+              class="icone-lucide icone-lucide--lg"
+            ></i>
+          </span>
           <div class="banner-critico__corpo">
             <div class="banner-critico__topo">
               <strong id="titulo-alerta-critico">ALERTA CRÍTICO ATIVO</strong>
@@ -193,7 +176,12 @@
           <article class="cartao-kpi">
             <div class="cartao-kpi__topo">
               <h2>OEE Global da Planta</h2>
-              <span class="kpi-selo kpi-selo--info" aria-hidden="true">%</span>
+              <span class="kpi-selo kpi-selo--info" aria-hidden="true">
+                <i
+                  data-lucide="gauge"
+                  class="icone-lucide icone-lucide--sm"
+                ></i>
+              </span>
             </div>
             <div class="cartao-kpi__linha-valor">
               <strong class="kpi-valor" id="kpi-oee">0%</strong>
@@ -205,7 +193,12 @@
           <article class="cartao-kpi">
             <div class="cartao-kpi__topo">
               <h2>Operação Normal (Ok)</h2>
-              <span class="kpi-selo kpi-selo--ok" aria-hidden="true">✓</span>
+              <span class="kpi-selo kpi-selo--ok" aria-hidden="true">
+                <i
+                  data-lucide="circle-check"
+                  class="icone-lucide icone-lucide--sm"
+                ></i>
+              </span>
             </div>
             <div class="cartao-kpi__linha-valor">
               <strong class="kpi-valor kpi-valor--ok" id="kpi-ok">0</strong>
@@ -217,9 +210,12 @@
           <article class="cartao-kpi">
             <div class="cartao-kpi__topo">
               <h2>Alerta Preditivo (Atenção)</h2>
-              <span class="kpi-selo kpi-selo--atencao" aria-hidden="true"
-                >!</span
-              >
+              <span class="kpi-selo kpi-selo--atencao" aria-hidden="true">
+                <i
+                  data-lucide="triangle-alert"
+                  class="icone-lucide icone-lucide--sm"
+                ></i>
+              </span>
             </div>
             <div class="cartao-kpi__linha-valor">
               <strong class="kpi-valor kpi-valor--atencao" id="kpi-atencao"
@@ -233,7 +229,12 @@
           <article class="cartao-kpi">
             <div class="cartao-kpi__topo">
               <h2>Parada / Falha Crítica</h2>
-              <span class="kpi-selo kpi-selo--falha" aria-hidden="true">×</span>
+              <span class="kpi-selo kpi-selo--falha" aria-hidden="true">
+                <i
+                  data-lucide="octagon-alert"
+                  class="icone-lucide icone-lucide--sm"
+                ></i>
+              </span>
             </div>
             <div class="cartao-kpi__linha-valor">
               <strong class="kpi-valor kpi-valor--falha" id="kpi-falha"
@@ -376,20 +377,7 @@
           aria-live="polite"
         >
           <span class="estado-vazio__icone" aria-hidden="true">
-            <svg
-              viewBox="0 0 24 24"
-              width="22"
-              height="22"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              focusable="false"
-            >
-              <circle cx="11" cy="11" r="7"></circle>
-              <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
-            </svg>
+            <i data-lucide="search" class="icone-lucide icone-lucide--xl"></i>
           </span>
           <h2>Nenhum ativo encontrado</h2>
           <p>
@@ -420,7 +408,12 @@
               type="button"
               data-ir-tela="monitoramento"
             >
-              ← Voltar ao Monitoramento
+              <i
+                data-lucide="arrow-left"
+                class="icone-lucide icone-lucide--xs"
+                aria-hidden="true"
+              ></i>
+              <span>Voltar ao Monitoramento</span>
             </button>
             <div class="cabecalho-detalhe__linha">
               <span class="codigo-ativo" id="detalhe-codigo">R-01</span>
@@ -923,22 +916,10 @@
           aria-current="page"
         >
           <span class="barra-inferior__icone" aria-hidden="true">
-            <svg
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              focusable="false"
-            >
-              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
-            </svg>
+            <i
+              data-lucide="layout-grid"
+              class="icone-lucide icone-lucide--lg"
+            ></i>
           </span>
           <span class="barra-inferior__rotulo">Monitoramento</span>
           <span
@@ -951,19 +932,7 @@
 
         <button class="barra-inferior__item" type="button" data-tela="detalhe">
           <span class="barra-inferior__icone" aria-hidden="true">
-            <svg
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              focusable="false"
-            >
-              <path d="M3 12h4l3-7 4 14 3-7h4"></path>
-            </svg>
+            <i data-lucide="activity" class="icone-lucide icone-lucide--lg"></i>
           </span>
           <span class="barra-inferior__rotulo">Detalhe</span>
         </button>
@@ -974,24 +943,10 @@
           data-tela="ordem-servico"
         >
           <span class="barra-inferior__icone" aria-hidden="true">
-            <svg
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              focusable="false"
-            >
-              <path
-                d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"
-              ></path>
-              <rect x="9" y="3" width="6" height="4" rx="1"></rect>
-              <line x1="9" y1="12" x2="15" y2="12"></line>
-              <line x1="9" y1="16" x2="13" y2="16"></line>
-            </svg>
+            <i
+              data-lucide="clipboard-list"
+              class="icone-lucide icone-lucide--lg"
+            ></i>
           </span>
           <span class="barra-inferior__rotulo">Ordem OS</span>
           <span
@@ -1008,21 +963,10 @@
           data-tela="comunicados"
         >
           <span class="barra-inferior__icone" aria-hidden="true">
-            <svg
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              focusable="false"
-            >
-              <path
-                d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
-              ></path>
-            </svg>
+            <i
+              data-lucide="message-square"
+              class="icone-lucide icone-lucide--lg"
+            ></i>
           </span>
           <span class="barra-inferior__rotulo">Comunicados</span>
           <span
