@@ -454,10 +454,19 @@ button {
   flex-shrink: 0;
 }
 
-.vitrine-robo-mini img {
+.vitrine-robo-mini__ilustracao {
   width: 100%;
   height: 104px;
-  object-fit: contain;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primaria);
+}
+
+.vitrine-robo-mini__ilustracao .icone-lucide {
+  width: 76px;
+  height: 76px;
+  stroke-width: 1.5;
 }
 
 .vitrine-robo-mini figcaption {
@@ -1300,10 +1309,19 @@ body[data-perfil="engenheiro"] .painel-analitico {
   border: 1px solid var(--borda);
 }
 
-.painel-visual-ativo__quadro img {
+.painel-visual-ativo__icone {
   width: 100%;
-  max-height: 230px;
-  object-fit: contain;
+  min-height: 210px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primaria);
+}
+
+.painel-visual-ativo__icone .icone-lucide {
+  width: 140px;
+  height: 140px;
+  stroke-width: 1.4;
 }
 
 .painel-visual-ativo__legenda {
