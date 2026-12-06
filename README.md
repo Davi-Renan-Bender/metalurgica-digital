@@ -11,7 +11,7 @@ O sistema simula o monitoramento de equipamentos industriais, o registro de Orde
 - JavaScript Vanilla
 - Arrays e objetos JavaScript para os dados estáticos
 - localStorage para persistência no navegador
-- Lucide para os ícones, carregado por CDN
+- Lucide 0.575.0 para os ícones, carregado por CDN.
 
 O projeto funciona exclusivamente no lado do cliente (client-side), sem back-end, API ou banco de dados externo.
 
@@ -25,7 +25,6 @@ metalurgica-digital/
 ├── script.js
 ├── README.md
 ├── .gitignore
-└── robo.svg
 ```
 
 ### Responsabilidade dos arquivos
@@ -33,7 +32,6 @@ metalurgica-digital/
 - `index.html`: estrutura das quatro telas, formulários e elementos semânticos.
 - `style.css`: identidade visual, layout, responsividade e acessibilidade.
 - `script.js`: dados dos equipamentos, filtragem, navegação, validações e persistência.
-- `robo.svg`: ilustração utilizada na identificação visual dos equipamentos.
 - `.gitignore`: impede o versionamento de arquivos locais e credenciais.
 
 ## 3. Arquitetura e funcionamento
