@@ -1,6 +1,6 @@
 /* =========================================================
    METALÚRGICA DIGITAL — IHM WEB 3.0
-   Tema Industrial de Alto Contraste (WCAG 2.1 AA)
+   Paleta Industrial Clara e Ergonomia Operacional
    ========================================================= */
 
 :root {
@@ -15,7 +15,7 @@
 
   --texto-principal: #0f172a;
   --texto-secundario: #475569;
-  --texto-suave: #64748b;
+  --texto-suave: #526176;
 
   --primaria: #1d4ed8;
   --primaria-hover: #1e40af;
@@ -2010,4 +2010,25 @@ body[data-perfil="engenheiro"] .painel-analitico {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+
+/* =========================================================
+   ACESSIBILIDADE — TAMANHO DOS ALVOS DE TOQUE
+
+   Técnico: 52px
+   Engenheiro: 44px
+
+   Aplica-se aos botões e controles interativos.
+   ========================================================= */
+
+body[data-perfil="tecnico"]
+  :is(button, [role="button"], .btn, .btn-voltar, .chip-estado) {
+  min-height: 52px;
+  min-width: 44px;
+}
+
+body[data-perfil="engenheiro"]
+  :is(button, [role="button"], .btn, .btn-voltar, .chip-estado) {
+  min-height: 44px;
+  min-width: 44px;
 }
