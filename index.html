@@ -10,7 +10,10 @@
     />
     <title>Monitoramento | Metalúrgica Digital IHM</title>
     <link rel="stylesheet" href="style.css" />
-    <script src="https://unpkg.com/lucide@latest" defer></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/lucide@0.575.0/dist/umd/lucide.min.js"
+      defer
+    ></script>
     <script src="script.js" defer></script>
   </head>
   <body data-perfil="tecnico">
@@ -123,12 +126,10 @@
           </div>
 
           <figure class="vitrine-robo-mini">
-            <img
-              id="hero-robo-imagem"
-              src="assets/robo.svg"
-              alt="Esquema técnico de braço robótico industrial das células de solda"
-              loading="eager"
-            />
+            <div class="vitrine-robo-mini__ilustracao" aria-hidden="true">
+              <i data-lucide="bot" class="icone-lucide icone-lucide--xl"></i>
+            </div>
+
             <figcaption>Célula Robotizada • 6 Ativos Conectados</figcaption>
           </figure>
         </header>
@@ -455,11 +456,12 @@
                 >
               </div>
               <div class="painel-visual-ativo__quadro">
-                <img
-                  id="visual-ativo-imagem"
-                  src="assets/robo.svg"
-                  alt="Ilustração técnica do equipamento industrial monitorado"
-                />
+                <div class="painel-visual-ativo__icone" aria-hidden="true">
+                  <i
+                    data-lucide="bot"
+                    class="icone-lucide icone-lucide--xl"
+                  ></i>
+                </div>
               </div>
               <figcaption
                 class="painel-visual-ativo__legenda"
