@@ -12,7 +12,7 @@
         setor: "Célula de Solda A",
         estado: "Falha",
         oee: 41.2,
-        imagem: "assets/robo.svg",
+        imagem: "robo.svg",
         diagnostico:
           "Sobreaquecimento no servomotor do eixo J3 (92 °C) e pico de corrente acima do limite nominal. Intertravamento de segurança acionado.",
         telemetria: {
@@ -75,7 +75,7 @@
         setor: "Célula de Solda A",
         estado: "Ok",
         oee: 91.8,
-        imagem: "assets/robo.svg",
+        imagem: "robo.svg",
         diagnostico:
           "Operação estável dentro da janela térmica e de corrente. Cadência de soldagem em 98% da meta do turno.",
         telemetria: {
@@ -131,7 +131,7 @@
         setor: "Célula de Solda B",
         estado: "Atenção",
         oee: 78.5,
-        imagem: "assets/robo.svg",
+        imagem: "robo.svg",
         diagnostico:
           "Desvio leve de vibração no punho e contador de ciclos atingindo 88% do intervalo de manutenção preventiva.",
         telemetria: {
@@ -189,7 +189,7 @@
         setor: "Estamparia",
         estado: "Atenção",
         oee: 74.6,
-        imagem: "assets/robo.svg",
+        imagem: "robo.svg",
         diagnostico:
           "Temperatura do óleo hidráulico próxima do limite superior (76 °C). Recomenda-se inspeção do trocador de calor no próximo intervalo.",
         telemetria: {
@@ -246,7 +246,7 @@
         setor: "Pintura",
         estado: "Ok",
         oee: 89.4,
-        imagem: "assets/robo.svg",
+        imagem: "robo.svg",
         diagnostico:
           "Pressão diferencial, exaustão e vazão eletrostática nominais. Sem desvios registrados no turno.",
         telemetria: {
@@ -297,7 +297,7 @@
         setor: "Estamparia",
         estado: "Ok",
         oee: 94.1,
-        imagem: "assets/robo.svg",
+        imagem: "robo.svg",
         diagnostico:
           "Sincronizado com esteira de saída da estamparia. Todos os sensores dentro da faixa nominal.",
         telemetria: {
@@ -469,7 +469,7 @@
     "Passagem de Turno",
   ]);
   const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-  const IMAGEM_PADRAO_ATIVO = "assets/robo.svg";
+  const IMAGEM_PADRAO_ATIVO = "robo.svg";
   const MIN_DIAGNOSTICO = 15;
 
   const ATIVOS_POR_ID = new Map(ATIVOS_PLANTA.map((a) => [a.id, a]));
@@ -2056,14 +2056,37 @@
     });
 
     obterCamposOs().forEach((campo) => {
+      // Ativa a validação quando o usuário começa a interagir.
+      campo.addEventListener("focus", () => {
+        campo.dataset.validacaoAtiva = "true";
+      });
+
+      // Revalida enquanto o usuário digita.
       campo.addEventListener("input", () => {
-        if (campo.id === "os-diagnostico") atualizarContadorDiagnostico();
-        if (campo.getAttribute("aria-invalid") === "true") {
+        if (campo.id === "os-diagnostico") {
+          atualizarContadorDiagnostico();
+        }
+
+        if (campo.dataset.validacaoAtiva === "true") {
           validarCampoOs(campo);
         }
+
+        // Mantém o rascunho atualizado automaticamente.
         salvarRascunhoOsSilencioso();
       });
-      campo.addEventListener("blur", () => validarCampoOs(campo));
+
+      // Também valida quando o usuário sai do campo.
+      campo.addEventListener("blur", () => {
+        campo.dataset.validacaoAtiva = "true";
+        validarCampoOs(campo);
+      });
+
+      // Trata alterações em campos de seleção.
+      campo.addEventListener("change", () => {
+        campo.dataset.validacaoAtiva = "true";
+        validarCampoOs(campo);
+        salvarRascunhoOsSilencioso();
+      });
     });
 
     dom.btnSalvarRascunho?.addEventListener("click", () => {
