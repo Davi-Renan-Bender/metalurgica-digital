@@ -1,0 +1,22 @@
+
+# Credenciais e configurações locais
+.env
+.env.*
+!.env.example
+
+# Dependências
+node_modules/
+
+# Arquivos gerados
+dist/
+build/
+coverage/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores
+.vscode/*
+!.vscode/extensions.json
