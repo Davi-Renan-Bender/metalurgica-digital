@@ -12,7 +12,7 @@
         setor: "Célula de Solda A",
         estado: "Falha",
         oee: 41.2,
-        imagem: "robo.svg",
+
         diagnostico:
           "Sobreaquecimento no servomotor do eixo J3 (92 °C) e pico de corrente acima do limite nominal. Intertravamento de segurança acionado.",
         telemetria: {
@@ -75,7 +75,7 @@
         setor: "Célula de Solda A",
         estado: "Ok",
         oee: 91.8,
-        imagem: "robo.svg",
+
         diagnostico:
           "Operação estável dentro da janela térmica e de corrente. Cadência de soldagem em 98% da meta do turno.",
         telemetria: {
@@ -131,7 +131,7 @@
         setor: "Célula de Solda B",
         estado: "Atenção",
         oee: 78.5,
-        imagem: "robo.svg",
+
         diagnostico:
           "Desvio leve de vibração no punho e contador de ciclos atingindo 88% do intervalo de manutenção preventiva.",
         telemetria: {
@@ -189,7 +189,7 @@
         setor: "Estamparia",
         estado: "Atenção",
         oee: 74.6,
-        imagem: "robo.svg",
+
         diagnostico:
           "Temperatura do óleo hidráulico próxima do limite superior (76 °C). Recomenda-se inspeção do trocador de calor no próximo intervalo.",
         telemetria: {
@@ -246,7 +246,7 @@
         setor: "Pintura",
         estado: "Ok",
         oee: 89.4,
-        imagem: "robo.svg",
+
         diagnostico:
           "Pressão diferencial, exaustão e vazão eletrostática nominais. Sem desvios registrados no turno.",
         telemetria: {
@@ -297,7 +297,6 @@
         setor: "Estamparia",
         estado: "Ok",
         oee: 94.1,
-        imagem: "robo.svg",
         diagnostico:
           "Sincronizado com esteira de saída da estamparia. Todos os sensores dentro da faixa nominal.",
         telemetria: {
@@ -469,11 +468,8 @@
     "Passagem de Turno",
   ]);
   const REGEX_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-  const IMAGEM_PADRAO_ATIVO = "robo.svg";
   const MIN_DIAGNOSTICO = 15;
-
   const ATIVOS_POR_ID = new Map(ATIVOS_PLANTA.map((a) => [a.id, a]));
-
   const FORMATADOR_DECIMAL = new Intl.NumberFormat("pt-BR", {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
@@ -627,16 +623,6 @@
     }
   }
 
-  function configurarFallbackImagem(imgEl) {
-    if (!imgEl || imgEl.dataset.fallbackConfigurado === "1") return;
-    imgEl.dataset.fallbackConfigurado = "1";
-    imgEl.addEventListener("error", () => {
-      if (imgEl.dataset.tentouRaiz === "1") return;
-      imgEl.dataset.tentouRaiz = "1";
-      imgEl.src = "robo.svg";
-    });
-  }
-
   function sanitizarItemOs(item) {
     if (!item || typeof item !== "object") return null;
     const protocolo = sanitizarTexto(item.protocolo);
@@ -766,7 +752,6 @@
     perfilIcone: document.getElementById("perfil-icone"),
     perfilTitulo: document.getElementById("perfil-titulo"),
     perfilDescricao: document.getElementById("perfil-descricao"),
-    heroRoboImagem: document.getElementById("hero-robo-imagem"),
 
     telas: {
       monitoramento: document.getElementById("tela-monitoramento"),
@@ -818,7 +803,6 @@
     detalheDiagnostico: document.getElementById("detalhe-diagnostico"),
     visualAtivoCodigo: document.getElementById("visual-ativo-codigo"),
     visualAtivoOee: document.getElementById("visual-ativo-oee"),
-    visualAtivoImagem: document.getElementById("visual-ativo-imagem"),
     visualAtivoLegenda: document.getElementById("visual-ativo-legenda"),
     gradeTelemetria: document.getElementById("grade-telemetria"),
     tabelaFichaTecnica: document.getElementById("tabela-ficha-tecnica"),
@@ -1395,11 +1379,6 @@
     if (dom.visualAtivoOee) {
       dom.visualAtivoOee.className = `pilula pilula--${nivelOee}`;
       dom.visualAtivoOee.textContent = `OEE ${FORMATADOR_DECIMAL.format(ativo.oee)}%`;
-    }
-    if (dom.visualAtivoImagem) {
-      dom.visualAtivoImagem.dataset.tentouRaiz = "0";
-      dom.visualAtivoImagem.src = ativo.imagem || IMAGEM_PADRAO_ATIVO;
-      dom.visualAtivoImagem.alt = `Esquema técnico do equipamento ${ativo.nome}`;
     }
     if (dom.visualAtivoLegenda) {
       dom.visualAtivoLegenda.textContent = `${ativo.setor} • Telemetria IoT em tempo real`;
@@ -2257,12 +2236,8 @@
   }
 
   function inicializar() {
-    configurarFallbackImagem(dom.heroRoboImagem);
-    configurarFallbackImagem(dom.visualAtivoImagem);
-
     atualizarRelogio();
     window.setInterval(atualizarRelogio, 15000);
-
     popularSeletoresDeAtivosESetores();
     aplicarPerfil(estado.perfil);
     renderizarBannerEKpis();
